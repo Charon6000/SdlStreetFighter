@@ -14,13 +14,13 @@ extern "C" {
 
 #define StartPointScale 6/5
 
+//Structure of an object to render
 struct Object
 {
 	SDL_Surface* screen;
 	SDL_Surface* sprite;
 	int x, y;
 };
-
 
 // narysowanie napisu txt na powierzchni screen, zaczynaj¹c od punktu (x, y)
 // charset to bitmapa 128x128 zawieraj¹ca znaki
@@ -46,7 +46,6 @@ void DrawString(SDL_Surface *screen, int x, int y, const char *text,
 		};
 	};
 
-
 // narysowanie na ekranie screen powierzchni sprite w punkcie (x, y)
 // (x, y) to punkt œrodka obrazka sprite na ekranie
 void DrawSurface(Object* object) {
@@ -57,7 +56,6 @@ void DrawSurface(Object* object) {
 	dest.h = object->sprite->h;
 	SDL_BlitSurface(object->sprite, NULL, object->screen, &dest);
 	};
-
 
 // rysowanie pojedynczego pixela
 void DrawPixel(SDL_Surface *surface, int x, int y, Uint32 color) {
@@ -76,7 +74,6 @@ void DrawLine(SDL_Surface *screen, int x, int y, int l, int dx, int dy, Uint32 c
 		y += dy;
 		};
 	};
-
 
 // rysowanie prostok¹ta o d³ugoœci boków l i k
 void DrawRectangle(SDL_Surface *screen, int x, int y, int l, int k,
@@ -101,17 +98,13 @@ Object* InitObject(SDL_Surface* screen, SDL_Surface* sprite, int x, int y)
 }
 
 // obs³uga zdarzeñ (o ile jakieœ zasz³y) / handling of events (if there were any)
-void CheckEvent(SDL_Event &event, int* quit)
+void CheckEvent(SDL_Event &event, int* quit, int* game)
 {
 	while (SDL_PollEvent(&event)) {
 		switch (event.type) {
 		case SDL_KEYDOWN:
 			if (event.key.keysym.sym == SDLK_ESCAPE) *quit = 1;
-			/*else if (event.key.keysym.sym == SDLK_UP) *etiSpeed = 2.0;
-			else if (event.key.keysym.sym == SDLK_DOWN) *etiSpeed = 0.3;*/
-			break;
-		case SDL_KEYUP:
-			//*etiSpeed = 1.0;
+			else if (event.key.keysym.sym == SDLK_n) *game = 1;
 			break;
 		case SDL_QUIT:
 			*quit = 1;
@@ -162,10 +155,10 @@ void SetRenderedWindow(int* rc, SDL_Window** window, SDL_Renderer** renderer, SD
 }
 
 //Pêtla wykonuj¹ca siê co klatkê
-void UpdateLoop(SDL_Surface* screen, SDL_Surface* charset, SDL_Texture* scrtex, Object* platform, SDL_Renderer* renderer)
+void UpdateLoop(SDL_Surface* screen, SDL_Surface* charset, SDL_Texture* scrtex, Object* platform, SDL_Renderer* renderer, int *quit)
 {
 	SDL_Event event;
-	int t1, t2, frames, quit;
+	int t1, t2, frames, game;
 	double delta, worldTime, fpsTimer, fps;
 
 	char text[128];
@@ -178,10 +171,12 @@ void UpdateLoop(SDL_Surface* screen, SDL_Surface* charset, SDL_Texture* scrtex, 
 	frames = 0;
 	fpsTimer = 0;
 	fps = 0;
-	quit = 0;
 	worldTime = 0;
 
-	while (!quit) {
+	game = 0;
+
+	while (!game && *quit == 0)
+	{
 
 		// w tym momencie t2-t1 to czas w milisekundach,
 		// jaki uplyna³ od ostatniego narysowania ekranu
@@ -219,7 +214,7 @@ void UpdateLoop(SDL_Surface* screen, SDL_Surface* charset, SDL_Texture* scrtex, 
 		SDL_RenderCopy(renderer, scrtex, NULL, NULL);
 		SDL_RenderPresent(renderer);
 
-		CheckEvent(event, &quit);
+		CheckEvent(event, quit, &game);
 
 		frames++;
 	};
@@ -275,7 +270,10 @@ int main(int argc, char **argv) {
 	//Stworzenie objetu pod³ogi
 	Object* platform = InitObject(screen, platformSprite, SCREEN_WIDTH * StartPointScale, SCREEN_HEIGHT * StartPointScale);
 
-	UpdateLoop(screen, charset, scrtex, platform, renderer);
+	int quit = 0;
+
+	while(!quit)
+		UpdateLoop(screen, charset, scrtex, platform, renderer, &quit);
 
 	// zwolnienie powierzchni / freeing all surfaces
 	ClearMemory(charset, screen, scrtex, renderer, window);
