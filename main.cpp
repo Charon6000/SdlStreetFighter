@@ -127,12 +127,12 @@ void ClearMemory(SDL_Surface* charset, SDL_Surface* screen, SDL_Texture* scrtex,
 void SetRenderedWindow(int* rc, SDL_Window** window, SDL_Renderer** renderer, SDL_Surface** screen, SDL_Texture** scrtex)
 {
 	// tryb pe³noekranowy
-	*rc = SDL_CreateWindowAndRenderer(0, 0, SDL_WINDOW_FULLSCREEN_DESKTOP,
-		window, renderer);
+	/**rc = SDL_CreateWindowAndRenderer(0, 0, SDL_WINDOW_FULLSCREEN_DESKTOP,
+		window, renderer);*/
 
 	// tryb okienkowy
-	/*rc = SDL_CreateWindowAndRenderer(SCREEN_WIDTH, SCREEN_HEIGHT, 0,
-									 &window, &renderer);*/
+	*rc = SDL_CreateWindowAndRenderer(SCREEN_WIDTH, SCREEN_HEIGHT, 0,
+									 window, renderer);
 
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
 	SDL_RenderSetLogicalSize(*renderer, SCREEN_WIDTH, SCREEN_HEIGHT);
@@ -155,7 +155,7 @@ void SetRenderedWindow(int* rc, SDL_Window** window, SDL_Renderer** renderer, SD
 }
 
 //Pêtla wykonuj¹ca siê co klatkê
-void UpdateLoop(SDL_Surface* screen, SDL_Surface* charset, SDL_Texture* scrtex, Object* platform, SDL_Renderer* renderer, int *quit)
+void UpdateLoop(SDL_Surface* screen, SDL_Surface* charset, SDL_Texture* scrtex, Object* fighter, Object* platform, Object* domek, SDL_Renderer* renderer, int *quit)
 {
 	SDL_Event event;
 	int t1, t2, frames, game;
@@ -195,6 +195,10 @@ void UpdateLoop(SDL_Surface* screen, SDL_Surface* charset, SDL_Texture* scrtex, 
 		SDL_FillRect(screen, NULL, niebieski);
 
 		DrawSurface(platform);
+
+		DrawSurface(domek);
+
+		DrawSurface(fighter);
 
 		// tekst informacyjny
 		DrawRectangle(screen, 4, 4, SCREEN_WIDTH - 8, 36, zielony, czarny);
@@ -248,7 +252,7 @@ int main(int argc, char **argv) {
 		};
 	
 
-	// wczytanie obrazka cs8x8.bmp
+	// wczytanie obrazka z tekstem
 	charset = SDL_LoadBMP("./cs8x8.bmp");
 	if(charset == NULL) {
 		printf("SDL_LoadBMP(cs8x8.bmp) error: %s\n", SDL_GetError());
@@ -261,19 +265,43 @@ int main(int argc, char **argv) {
 	//Pobranie obrazka pod³ogi
 	SDL_Surface*  platformSprite = SDL_LoadBMP("./images/ulica.bmp");
 	if(platformSprite == NULL) {
-		printf("SDL_LoadBMP(./images/ulica..bmp) error: %s\n", SDL_GetError());
+		printf("SDL_LoadBMP(./images/ulica.bmp) error: %s\n", SDL_GetError());
 		ClearMemory(charset, screen, scrtex, renderer, window);
 		SDL_Quit();
 		return 1;
 		};
 
-	//Stworzenie objetu pod³ogi
+	//Pobranie obrazka t³a
+	SDL_Surface* domekSprite = SDL_LoadBMP("./images/Domek.bmp");
+	if (domekSprite == NULL) {
+		printf("SDL_LoadBMP(./images/Domek.bmp) error: %s\n", SDL_GetError());
+		ClearMemory(charset, screen, scrtex, renderer, window);
+		SDL_Quit();
+		return 1;
+	};
+
+	//Pobranie obrazka postaci
+	SDL_Surface* fighterSprite = SDL_LoadBMP("./images/fighter.bmp");
+	if (domekSprite == NULL) {
+		printf("SDL_LoadBMP(./images/fighter.bmp) error: %s\n", SDL_GetError());
+		ClearMemory(charset, screen, scrtex, renderer, window);
+		SDL_Quit();
+		return 1;
+	};
+
+	//Stworzenie objektu pod³ogi
 	Object* platform = InitObject(screen, platformSprite, SCREEN_WIDTH * StartPointScale, SCREEN_HEIGHT * StartPointScale);
+
+	//Stworzenie objektu t³a
+	Object* domek = InitObject(screen, domekSprite, SCREEN_WIDTH * StartPointScale, SCREEN_HEIGHT/4);
+
+	//Stworzenie objektu t³a
+	Object* fighter = InitObject(screen, fighterSprite, SCREEN_WIDTH /2, SCREEN_HEIGHT * StartPointScale/2);
 
 	int quit = 0;
 
 	while(!quit)
-		UpdateLoop(screen, charset, scrtex, platform, renderer, &quit);
+		UpdateLoop(screen, charset, scrtex, fighter, platform, domek, renderer, &quit);
 
 	// zwolnienie powierzchni / freeing all surfaces
 	ClearMemory(charset, screen, scrtex, renderer, window);
