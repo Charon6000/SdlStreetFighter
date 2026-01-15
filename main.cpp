@@ -125,8 +125,7 @@ void DrawInfo(WinManager* winM, int foreground, int background, double worldTime
 	sprintf(text, "%.0lf fps", fps);
 	DrawString(winM->screen, 10, 20, text, winM->charset);
 
-	//	      "Esc - exit, \030 - faster, \031 - slower"
-	sprintf(text, "Esc - wyjscie, \030 - przyspieszenie, \031 - zwolnienie");
+	sprintf(text, "Esc - wyjscie, %c - gora, - dol, %c - prawo, %c - lewo", UP, DOWN, RIGHT, LEFT);
 	DrawString(winM->screen, winM->screen->w / 2 - (strlen(text) * 8 / 2), 20, text, winM->charset);
 }
 
