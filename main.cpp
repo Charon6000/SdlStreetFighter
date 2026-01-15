@@ -12,7 +12,7 @@ extern "C" {
 #define SCREEN_WIDTH	1920
 #define SCREEN_HEIGHT	1080
 
-#define StartPointScale 6/5
+#define StartPointScale 1/4
 
 #define UP SDLK_w
 #define DOWN SDLK_s
@@ -120,13 +120,16 @@ void DrawInfo(WinManager* winM, int foreground, int background, double worldTime
 	DrawRectangle(winM->screen, 4, 4, SCREEN_WIDTH - 8, 36, foreground, background);
 
 	sprintf(text, "Timer : %.1lf s", worldTime);
-	DrawString(winM->screen, winM->screen->w - (strlen(text) * 8) - 10, 20, text, winM->charset);
+	DrawString(winM->screen, winM->screen->w - (strlen(text) * 8) - 10, 10, text, winM->charset);
 
 	sprintf(text, "%.0lf fps", fps);
-	DrawString(winM->screen, 10, 20, text, winM->charset);
+	DrawString(winM->screen, winM->screen->w - (strlen(text) * 8) - 10, 30,text, winM->charset);
 
-	sprintf(text, "Esc - wyjscie, %c - gora, - dol, %c - prawo, %c - lewo", UP, DOWN, RIGHT, LEFT);
-	DrawString(winM->screen, winM->screen->w / 2 - (strlen(text) * 8 / 2), 20, text, winM->charset);
+	sprintf(text, "ESC - quit");
+	DrawString(winM->screen, 10 , 10, text, winM->charset);
+
+	sprintf(text, "%c \030, %c \031, %c \032, %c \033 ", UP, DOWN, RIGHT, LEFT);
+	DrawString(winM->screen, 10, 30, text, winM->charset);
 }
 
 //Czysci pamiec podrêczna
@@ -161,41 +164,66 @@ Object* InitObject(int x, int y, char* address, WinManager* winM)
 
 void UpdateFighter(Object* fighter, Camera* camera)
 {
-	fighter->x = camera->x + SCREEN_WIDTH / 2;
-	fighter->y = camera->y + SCREEN_HEIGHT / 2;
+	fighter->x = camera->x + SCREEN_WIDTH / 2 * StartPointScale;
+	fighter->y = camera->y + SCREEN_HEIGHT / 2 * StartPointScale;
 }
 
-bool fighterInCameraCatch(Object* fighter, Camera* camera)
+bool fighterInCameraCatchX(Object* fighter, Camera* camera)
 {
-	float dx = (fighter->x-960 - camera->x) * (fighter->x - 960 - camera->x);
-	//printf("%f \n", dx);
+	float dx = (fighter->x- SCREEN_WIDTH / 2 * StartPointScale - camera->x) * (fighter->x - SCREEN_WIDTH/2*StartPointScale - camera->x);
+	printf("%f  %i \n", dx, SPEED * SPEED * 10);
 	if (dx < SPEED * SPEED * 10)
 		return true;
 	return false;
 }
 
+//bool fighterInCameraCatchY(Object* fighter, Camera* camera)
+//{
+//	float dy = (fighter->y - camera->y) * (fighter->y - camera->y);
+//	printf("%i  %i \n", fighter->y, camera->y);
+//	printf("%f  %i \n", dy, SPEED * SPEED * 10);
+//	if (dy < SPEED * SPEED * 10)
+//		return true;
+//	return false;
+//}
+
 // obsluga zdarzeñ (o ile jakieœ zasz³y) / handling of events (if there were any)
 void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Object* fighter, Pos* startPoint, Pos* endPoint)
 {
-	//printf("%i %i %i %i \n", fighter->x, fighter->y, camera->x, camera->y);
+	printf("%i %i %i %i  %i %i\n", fighter->x, fighter->y, camera->x, camera->y, endPoint->y - SCREEN_HEIGHT * StartPointScale, startPoint->y);
 	while (SDL_PollEvent(&event)) {
 		switch (event.type) {
 		case SDL_KEYDOWN:
 			if (event.key.keysym.sym == SDLK_ESCAPE) *quit = 1;
 			else if (event.key.keysym.sym == SDLK_n) *game = 1;
-			else if (event.key.keysym.sym == UP && camera->y > endPoint->y)
+			else if (event.key.keysym.sym == UP)
 			{
-				camera->y -= SPEED;
-				fighter->y = camera->y + SCREEN_HEIGHT / 2;
+				if (camera->y > endPoint->y)
+				{
+					camera->y -= SPEED;
+					fighter->y -= SPEED;
+				}
+				else if (fighter->y > endPoint->y + SCREEN_HEIGHT/2*StartPointScale)
+				{
+					fighter->y -= SPEED;
+				}
 			}
-			else if (event.key.keysym.sym == DOWN && camera->y < startPoint->y)
+			else if (event.key.keysym.sym == DOWN)
 			{
-				camera->y += SPEED;
-				fighter->y = camera->y + SCREEN_HEIGHT / 2;
+				if (camera->y*2 < startPoint->y + SCREEN_HEIGHT* StartPointScale)
+				{
+					camera->y += SPEED;
+					fighter->y += SPEED;
+				}
+				else if (fighter->y < startPoint->y)
+				{
+					printf("DOL sam");
+					fighter->y += SPEED;
+				}
 			}
 			else if (event.key.keysym.sym == LEFT)
 			{
-				if (camera->x > startPoint->x + SCREEN_WIDTH/2 && fighterInCameraCatch(fighter, camera))
+				if (camera->x > startPoint->x + SCREEN_WIDTH/2 && fighterInCameraCatchX(fighter, camera))
 				{
 					camera->x -= SPEED;
 					fighter->x -= SPEED;
@@ -207,7 +235,7 @@ void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* 
 			}
 			else if (event.key.keysym.sym == RIGHT)
 			{
-				if (camera->x < endPoint->x - SCREEN_WIDTH && fighterInCameraCatch(fighter, camera))
+				if (camera->x < endPoint->x - SCREEN_WIDTH * StartPointScale && fighterInCameraCatchX(fighter, camera))
 				{
 					camera->x += SPEED;
 					fighter->x += SPEED;
@@ -243,12 +271,12 @@ void SetRenderedWindow(int* rc, WinManager* winM)
 	SDL_SetWindowTitle(winM->window, "Beat Them Up");
 
 
-	winM->screen = SDL_CreateRGBSurface(0, SCREEN_WIDTH, SCREEN_HEIGHT, 32,
+	winM->screen = SDL_CreateRGBSurface(0, SCREEN_WIDTH * StartPointScale, SCREEN_HEIGHT * StartPointScale, 32,
 		0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000);
 
 	winM->scrtex = SDL_CreateTexture(winM->renderer, SDL_PIXELFORMAT_ARGB8888,
 		SDL_TEXTUREACCESS_STREAMING,
-		SCREEN_WIDTH, SCREEN_HEIGHT);
+		SCREEN_WIDTH * StartPointScale, SCREEN_HEIGHT * StartPointScale);
 
 
 	// wy³¹czenie widocznoœci kursora myszy
@@ -286,10 +314,10 @@ void UpdateLoop(WinManager* winM, Object* fighter, Object* platform, Object* dom
 	Pos* endPoint = (Pos*)malloc(sizeof(Pos));
 
 	startPoint->x = -fighter->sprite->w / 2;
-	startPoint->y = platform->y - fighter->sprite->h/2;
+	startPoint->y = platform->y + platform->sprite->h/4;
 
-	endPoint->x = platform->x +platform->sprite->w/2 - fighter->sprite->w/2;
-	endPoint->y = platform->y  - fighter->sprite->h - platform->sprite->h/2;
+	endPoint->x = platform->x + platform->sprite->w/2 - fighter->sprite->w/2;
+	endPoint->y = platform->y  - fighter->sprite->h - platform->sprite->h;
 
 	while (!game && *quit == 0)
 	{
@@ -310,9 +338,9 @@ void UpdateLoop(WinManager* winM, Object* fighter, Object* platform, Object* dom
 
 		SDL_FillRect(winM->screen, NULL, niebieski);
 
-		DrawSurface(platform, camera);
-
 		DrawSurface(domek, camera);
+
+		DrawSurface(platform, camera);
 
 		DrawSurface(fighter, camera);
 
@@ -352,7 +380,7 @@ int main(int argc, char** argv) {
 		return 1;
 	};
 
-
+	 
 	// wczytanie obrazka z tekstem
 	winM->charset = SDL_LoadBMP("./cs8x8.bmp");
 	if (winM->charset == NULL) {
@@ -363,14 +391,17 @@ int main(int argc, char** argv) {
 	};
 	SDL_SetColorKey(winM->charset, true, 0x000000);
 
-	//Stworzenie objektu pod³ogi
-	Object* platform = InitObject(SCREEN_WIDTH * StartPointScale, SCREEN_HEIGHT * StartPointScale, "./images/ulica.bmp", winM);
+	//Stworzenie objektu ulicy
+	Object* platform = InitObject(SCREEN_WIDTH/1.5, SCREEN_HEIGHT * StartPointScale, "./images/street.bmp", winM);
 
-	//Stworzenie objektu t³a
-	Object* domek = InitObject(SCREEN_WIDTH * StartPointScale, SCREEN_HEIGHT / 4, "./images/Domek.bmp", winM);
+	//Stworzenie objektu rla
+	Object* domek = InitObject(SCREEN_WIDTH/1.5, SCREEN_HEIGHT * StartPointScale, "./images/background.bmp", winM);
 
-	//Stworzenie objektu t³a
+	//Stworzenie objektu gracza
 	Object* fighter = InitObject(SCREEN_WIDTH / 2, SCREEN_HEIGHT * StartPointScale / 2, "./images/fighter.bmp", winM);
+
+	platform->y =  platform->y * 2.7;
+	domek->y = domek->y*2.7 - domek->sprite->h + platform->sprite->h/4;
 
 	int quit = 0;
 
