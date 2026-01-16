@@ -23,8 +23,13 @@ extern "C" {
 // Action Buttons
 #define PUNCH SDLK_p
 #define KICK SDLK_k
+#define KICKCOMBO SDLK_l
+
+#define DEVBUTTON SDLK_m
 
 #define SPEED 10
+
+#define MaxBuforSize 5
 
 //Structure of an object to render
 struct Object
@@ -35,7 +40,7 @@ struct Object
 };
 
 enum Action {
-	idle = 1, move, kick , punch
+	idle = 1, move, kick , punch, kickcombo
 };
 
 // Struktura dla postaci walczących w grze
@@ -51,6 +56,8 @@ struct Person
 	SDL_Surface* punchFlipped;
 	SDL_Surface* move;
 	SDL_Surface* moveFlipped;
+	SDL_Surface* kickcombo;
+	SDL_Surface* kickcomboFlipped;
 
 	float frameCounter = 0;
 
@@ -60,13 +67,14 @@ struct Person
 };
 
 struct WinManager
-
 {
 	SDL_Surface* charset;
 	SDL_Surface* screen;
 	SDL_Texture* scrtex;
 	SDL_Renderer* renderer;
 	SDL_Window* window;
+
+	bool devMode = false;
 };
 
 struct Camera {
@@ -75,6 +83,19 @@ struct Camera {
 
 struct Pos {
 	int x, y;
+};
+
+struct Combo {
+	Action action;
+	SDL_Keycode** keysList;
+	SDL_Surface** framesList;
+	double frameTime;
+};
+
+struct notedEvent {
+	char key;
+	float separationTime;
+	float clickedTime;
 };
 
 SDL_Surface* getSprite(char* address, WinManager* winM)
@@ -111,6 +132,12 @@ SDL_Surface* getFighterAnimSprite(Person* fighter)
 		if (fighter->flipped)
 			return fighter->punchFlipped;
 		return fighter->punch;
+		break;
+
+	case 5:// kickcombo
+		if (fighter->flipped)
+			return fighter->kickcomboFlipped;
+		return fighter->kickcombo;
 		break;
 	}
 }
@@ -199,12 +226,24 @@ void DrawRectangle(SDL_Surface* screen, int x, int y, int l, int k,
 		DrawLine(screen, x + 1, i, l - 2, 1, 0, fillColor);
 };
 
-void DrawInfo(WinManager* winM, int foreground, int background, double worldTime, double fps)
+void DrawInfo(WinManager* winM, int foreground, int background, double worldTime, double fps, notedEvent** bufor)
 {
-	char text[128];
-
 	// tekst informacyjny
 	DrawRectangle(winM->screen, 4, 4, SCREEN_WIDTH - 8, 36, foreground, background);
+	char text[128];
+
+	if (winM->devMode)
+	{
+		for (size_t i = 0; i < MaxBuforSize; i++)
+		{
+			if (bufor[i]->key != NULL && bufor[i]->separationTime != NULL)
+			{
+				sprintf(text, "%c %.2f", bufor[i]->key, bufor[i]->separationTime);
+				DrawString(winM->screen, i * 100 + 10, 30, text, winM->charset);
+			}
+		}
+		return;
+	}
 
 	sprintf(text, "Timer : %.1lf s", worldTime);
 	DrawString(winM->screen, winM->screen->w - (strlen(text) * 8) - 10, 10, text, winM->charset);
@@ -271,9 +310,31 @@ Person* InitPerson(int x, int y, WinManager* winM)
 	person->punch = getSprite("./images/punch.bmp", winM);
 	person->punchFlipped = getSprite("./images/punchFlipped.bmp", winM);
 
+	person->kickcombo = getSprite("./images/kickcombo.bmp", winM);
+	person->kickcomboFlipped = getSprite("./images/kickcomboFlipped.bmp", winM);
+
 	person->action = idle;
 
 	return person;
+}
+
+notedEvent* InitNotedEvent(double worldTime, char key, notedEvent** bufor)
+{
+	notedEvent* notedel = (notedEvent*)malloc(sizeof(notedEvent));
+	notedel->clickedTime = worldTime;
+	notedel->key = key;
+	if (bufor[MaxBuforSize-1])
+		notedel->separationTime = worldTime - bufor[MaxBuforSize-1]->clickedTime;
+	return notedel;
+}
+
+void OverriteBufor(notedEvent** bufor, notedEvent* notedel)
+{
+	for (size_t i = MaxBuforSize-1; i > 0; i--)
+	{
+		bufor[i] = bufor[i-1];
+	}
+	bufor[0] = notedel;
 }
 
 void UpdateFighter(Person* fighter, Camera* camera)
@@ -384,6 +445,17 @@ void Kick(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, doubl
 	fighter->frameCounter = fps* 1.5;
 }
 
+void KickCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
+{
+	fighter->action = kickcombo;
+	if (!fighter->flipped)
+		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
+	else
+		MoveFighterLeft(fighter, camera, endPoint, startPoint, 4);
+	fighter->frameCounter = fps * 1.5;
+}
+
+// INPUT CONTROL FUNCTIONS
 void Movement(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint)
 { 
 	fighter->action = move;
@@ -416,20 +488,23 @@ void Combat(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* start
 			Kick(fighter, camera, endPoint, startPoint, fps);
 			break;
 
+		case KICKCOMBO:
+			KickCombo(fighter, camera, endPoint, startPoint, fps);
+			break;
+
 		default:
 			break;
 	}
 }
 
 // obsluga zdarzen (o ile jakies zaszly)
-void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Person* fighter, Pos* startPoint, Pos* endPoint, double fps)
+void CheckEvent(WinManager* winM, int foreground, int background, Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Person* fighter, Pos* startPoint, Pos* endPoint, double fps, double worldTime, notedEvent** bufor)
 {
 	//printf("%i %i %i %i  %i %i\n", fighter->x, fighter->y, camera->x, camera->y, endPoint->y - SCREEN_HEIGHT * StartPointScale, startPoint->y);
 
-	if (fighter->frameCounter > 0)
-		return;
-
 	while (SDL_PollEvent(&event)) {
+		if (fighter->frameCounter > 0 && event.key.keysym.sym != SDLK_ESCAPE && event.key.keysym.sym != SDLK_n)
+			return;
 		// Dla przytrzymania przycisku
 		if (event.key.repeat != 0 && event.type == SDL_KEYDOWN)
 		{
@@ -437,11 +512,22 @@ void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* 
 		}
 		else // Dla pojedynczego klikniecia przycisku
 		{
+			notedEvent* notedkey = InitNotedEvent(worldTime, event.key.keysym.sym, bufor);
 			switch (event.type)
 			{
 				case SDL_KEYDOWN:
-					if (event.key.keysym.sym == SDLK_ESCAPE) *quit = 1;
-					else if (event.key.keysym.sym == SDLK_n) *game = 1;
+					OverriteBufor(bufor, notedkey);
+					printf("%c %f\n", bufor[0]->key, bufor[0]->separationTime);
+
+					if (event.key.keysym.sym == SDLK_ESCAPE)
+						*quit = 1;
+					else if (event.key.keysym.sym == SDLK_n)
+					{
+						*game = 1;
+						fighter->frameCounter = 0;
+						fighter->flipped = false;
+					}
+					else if (event.key.keysym.sym == DEVBUTTON) winM->devMode = !winM->devMode;
 					else Combat(event.key.keysym.sym, fighter, camera, endPoint, startPoint, fps);
 					break;
 				case SDL_QUIT:
@@ -458,7 +544,7 @@ void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* 
 	};
 }
 
-//Ustawia wlasnoœci okna i wyœwietlania
+//Ustawia wlasnosci okna i wyswietlania
 void SetRenderedWindow(int* rc, WinManager* winM)
 {
 	// tryb pe³noekranowy
@@ -524,6 +610,15 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 	endPoint->x = platform->x + platform->sprite->w/2 - fighter->sprite->w/2;
 	endPoint->y = platform->y  - fighter->sprite->h - platform->sprite->h;
 
+	notedEvent** bufor = (notedEvent**)malloc(sizeof(notedEvent*) * MaxBuforSize);
+	for (size_t i = 0; i < MaxBuforSize; i++)
+	{
+		bufor[i] = (notedEvent*)malloc(sizeof(*bufor[i]));
+		bufor[i]->key = 'x';
+		bufor[i]->separationTime = 0;
+		bufor[i]->clickedTime = 0;
+	}
+
 	while (!game && *quit == 0)
 	{
 
@@ -541,7 +636,6 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 			fpsTimer -= 0.5;
 		};
 
-		CheckEvent(camera, event, quit, &game, platform, fighter, startPoint, endPoint, fps);
 
 		// Wizualizacja
 		
@@ -553,7 +647,8 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 
 		DrawFighter(fighter, camera);
 
-		DrawInfo(winM, zielony, czarny, worldTime, fps);
+		DrawInfo(winM, zielony, czarny, worldTime, fps, bufor);
+		CheckEvent(winM, zielony, czarny, camera, event, quit, &game, platform, fighter, startPoint, endPoint, fps, worldTime, bufor);
 
 		SDL_UpdateTexture(winM->scrtex, NULL, winM->screen->pixels, winM->screen->pitch);
 		SDL_RenderClear(winM->renderer);
@@ -572,6 +667,7 @@ int main(int argc, char** argv) {
 	int  rc;
 
 	WinManager* winM = (WinManager*)malloc(sizeof(WinManager));
+	winM->devMode = false;
 
 	if (SDL_Init(SDL_INIT_EVERYTHING) != 0)
 	{
