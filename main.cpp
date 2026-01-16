@@ -82,6 +82,15 @@ void DrawSurface(Object* object, Camera* camera) {
 	SDL_BlitSurface(object->sprite, NULL, object->screen, &dest);
 };
 
+void DrawFighter(Object* object, Camera* camera, double frame) {
+	SDL_Rect dest;
+	dest.x = object->x - object->sprite->w / 2 - camera->x;
+	dest.y = object->y - object->sprite->h / 2 - camera->y;
+	dest.w = object->sprite->w;
+	dest.h = object->sprite->h;
+	SDL_BlitSurface(object->sprite, NULL, object->screen, &dest);
+};
+
 // rysowanie pojedynczego pixela
 void DrawPixel(SDL_Surface* surface, int x, int y, Uint32 color) {
 	int bpp = surface->format->BytesPerPixel;
@@ -171,8 +180,17 @@ void UpdateFighter(Object* fighter, Camera* camera)
 bool fighterInCameraCatchX(Object* fighter, Camera* camera)
 {
 	float dx = (fighter->x- SCREEN_WIDTH / 2 * StartPointScale - camera->x) * (fighter->x - SCREEN_WIDTH/2*StartPointScale - camera->x);
-	printf("%f  %i \n", dx, SPEED * SPEED * 10);
+	//printf("%f  %i \n", dx, SPEED * SPEED * 10);
 	if (dx < SPEED * SPEED * 10)
+		return true;
+	return false;
+}
+
+bool fighterInCameraCatchY(Object* fighter, Camera* camera)
+{
+	float dy = fighter->y - camera->y;
+	printf("%f %i  %i %i \n",dy, fighter->y, camera->y, SPEED * 10);
+	if (dy < SPEED* 15)
 		return true;
 	return false;
 }
@@ -180,7 +198,7 @@ bool fighterInCameraCatchX(Object* fighter, Camera* camera)
 // obsluga zdarzeñ (o ile jakieœ zasz³y) / handling of events (if there were any)
 void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Object* fighter, Pos* startPoint, Pos* endPoint)
 {
-	printf("%i %i %i %i  %i %i\n", fighter->x, fighter->y, camera->x, camera->y, endPoint->y - SCREEN_HEIGHT * StartPointScale, startPoint->y);
+	//printf("%i %i %i %i  %i %i\n", fighter->x, fighter->y, camera->x, camera->y, endPoint->y - SCREEN_HEIGHT * StartPointScale, startPoint->y);
 	while (SDL_PollEvent(&event)) {
 		switch (event.type) {
 		case SDL_KEYDOWN:
@@ -188,7 +206,7 @@ void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* 
 			else if (event.key.keysym.sym == SDLK_n) *game = 1;
 			else if (event.key.keysym.sym == UP)
 			{
-				if (camera->y > endPoint->y)
+				if (camera->y > endPoint->y && fighterInCameraCatchY(fighter, camera))
 				{
 					camera->y -= SPEED;
 					fighter->y -= SPEED;
@@ -200,14 +218,13 @@ void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* 
 			}
 			else if (event.key.keysym.sym == DOWN)
 			{
-				if (camera->y*2 < startPoint->y + SCREEN_HEIGHT* StartPointScale)
+				if (camera->y*2 < startPoint->y + SCREEN_HEIGHT* StartPointScale && !fighterInCameraCatchY(fighter, camera))
 				{
 					camera->y += SPEED;
 					fighter->y += SPEED;
 				}
 				else if (fighter->y < startPoint->y - fighter->sprite->h/4)
 				{
-					printf("DOL sam");
 					fighter->y += SPEED;
 				}
 			}
@@ -332,7 +349,7 @@ void UpdateLoop(WinManager* winM, Object* fighter, Object* platform, Object* dom
 
 		DrawSurface(platform, camera);
 
-		DrawSurface(fighter, camera);
+		DrawFighter(fighter, camera, worldTime);
 
 		DrawInfo(winM, zielony, czarny, worldTime, fps);
 
