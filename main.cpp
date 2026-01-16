@@ -177,16 +177,6 @@ bool fighterInCameraCatchX(Object* fighter, Camera* camera)
 	return false;
 }
 
-//bool fighterInCameraCatchY(Object* fighter, Camera* camera)
-//{
-//	float dy = (fighter->y - camera->y) * (fighter->y - camera->y);
-//	printf("%i  %i \n", fighter->y, camera->y);
-//	printf("%f  %i \n", dy, SPEED * SPEED * 10);
-//	if (dy < SPEED * SPEED * 10)
-//		return true;
-//	return false;
-//}
-
 // obsluga zdarzeñ (o ile jakieœ zasz³y) / handling of events (if there were any)
 void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Object* fighter, Pos* startPoint, Pos* endPoint)
 {
@@ -215,7 +205,7 @@ void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* 
 					camera->y += SPEED;
 					fighter->y += SPEED;
 				}
-				else if (fighter->y < startPoint->y)
+				else if (fighter->y < startPoint->y - fighter->sprite->h/4)
 				{
 					printf("DOL sam");
 					fighter->y += SPEED;
@@ -306,7 +296,7 @@ void UpdateLoop(WinManager* winM, Object* fighter, Object* platform, Object* dom
 
 	Camera* camera = (Camera*)malloc(sizeof(Camera));
 	camera->x = SCREEN_WIDTH / 2;
-	camera->y = SCREEN_HEIGHT / 2;
+	camera->y = SCREEN_HEIGHT / 2 - platform->sprite->h/3;
 
 	UpdateFighter(fighter, camera);
 
