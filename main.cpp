@@ -14,10 +14,15 @@ extern "C" {
 
 #define StartPointScale 1/4
 
+// Movement buttons
 #define UP SDLK_w
 #define DOWN SDLK_s
 #define LEFT SDLK_a
 #define RIGHT SDLK_d
+
+// Action Buttons
+#define PUNCH SDLK_p
+#define KICK SDLK_k
 
 #define SPEED 10
 
@@ -27,6 +32,31 @@ struct Object
 	SDL_Surface* screen;
 	SDL_Surface* sprite;
 	int x, y;
+};
+
+enum Action {
+	idle = 1, move, kick , punch
+};
+
+// Struktura dla postaci walczących w grze
+struct Person
+{
+	SDL_Surface* screen;
+
+	SDL_Surface* sprite;
+	SDL_Surface* spriteFlipped;
+	SDL_Surface* kick;
+	SDL_Surface* kickFlipped;
+	SDL_Surface* punch;
+	SDL_Surface* punchFlipped;
+	SDL_Surface* move;
+	SDL_Surface* moveFlipped;
+
+	float frameCounter = 0;
+
+	Action action;
+	int x, y;
+	bool flipped = false;
 };
 
 struct WinManager
@@ -46,6 +76,44 @@ struct Camera {
 struct Pos {
 	int x, y;
 };
+
+SDL_Surface* getSprite(char* address, WinManager* winM)
+{
+	SDL_Surface* sprite = SDL_LoadBMP(address);
+	if (sprite == NULL) {
+		printf("SDL_LoadBMP(%c) error: %s\n",address, SDL_GetError());
+		SDL_Quit();
+		return NULL;
+	};
+	return sprite;
+}
+
+SDL_Surface* getFighterAnimSprite(Person* fighter)
+{
+	switch (fighter->action)
+	{
+	case 1: //idle
+		if (fighter->flipped)
+			return fighter->spriteFlipped;
+		return fighter->sprite;
+		break;
+	case 2:// move
+		if (fighter->flipped)
+			return fighter->moveFlipped;
+		return fighter->move;
+		break;
+	case 3:// kick
+		if (fighter->flipped)
+			return fighter->kickFlipped;
+		return fighter->kick;
+		break;
+	case 4:// punch
+		if (fighter->flipped)
+			return fighter->punchFlipped;
+		return fighter->punch;
+		break;
+	}
+}
 
 // narysowanie napisu txt na powierzchni screen, zaczynaj¹c od punktu (x, y)
 // charset to bitmapa 128x128 zawieraj¹ca znaki
@@ -82,13 +150,24 @@ void DrawSurface(Object* object, Camera* camera) {
 	SDL_BlitSurface(object->sprite, NULL, object->screen, &dest);
 };
 
-void DrawFighter(Object* object, Camera* camera, double frame) {
+void DrawFighter(Person* object, Camera* camera) {
+	if (object->frameCounter > 0)
+	{
+		object->frameCounter -= 1;
+	}
+	else if(object->action != idle)
+	{
+		object->frameCounter = 0;
+		object->action = idle;
+	}
+
+	SDL_Surface* sprite = getFighterAnimSprite(object);
 	SDL_Rect dest;
-	dest.x = object->x - object->sprite->w / 2 - camera->x;
-	dest.y = object->y - object->sprite->h / 2 - camera->y;
-	dest.w = object->sprite->w;
-	dest.h = object->sprite->h;
-	SDL_BlitSurface(object->sprite, NULL, object->screen, &dest);
+	dest.x = object->x - sprite->w / 2 - camera->x;
+	dest.y = object->y - sprite->h / 2 - camera->y;
+	dest.w = sprite->w;
+	dest.h = sprite->h;
+	SDL_BlitSurface(sprite, NULL, object->screen, &dest);
 };
 
 // rysowanie pojedynczego pixela
@@ -97,7 +176,6 @@ void DrawPixel(SDL_Surface* surface, int x, int y, Uint32 color) {
 	Uint8* p = (Uint8*)surface->pixels + y * surface->pitch + x * bpp;
 	*(Uint32*)p = color;
 };
-
 
 // rysowanie linii o dlugoœci l w pionie (gdy dx = 0, dy = 1) 
 // beda poziomie (gdy dx = 1, dy = 0)
@@ -171,13 +249,40 @@ Object* InitObject(int x, int y, char* address, WinManager* winM)
 	return object;
 }
 
-void UpdateFighter(Object* fighter, Camera* camera)
+Person* InitPerson(int x, int y, WinManager* winM)
+{
+	Person* person = (Person*)malloc(sizeof(Person));
+
+	person->y = y;
+	person->x = x;
+	person->screen = winM->screen;
+	person->flipped = false;
+
+	//Pobranie obrazka osoby
+	person->sprite = getSprite("./images/idle.bmp", winM);
+	person->spriteFlipped = getSprite("./images/idleFlipped.bmp", winM);
+
+	person->move = getSprite("./images/move.bmp", winM);
+	person->moveFlipped = getSprite("./images/moveFlipped.bmp", winM);
+
+	person->kick = getSprite("./images/kick.bmp", winM);
+	person->kickFlipped = getSprite("./images/kickFlipped.bmp", winM);
+
+	person->punch = getSprite("./images/punch.bmp", winM);
+	person->punchFlipped = getSprite("./images/punchFlipped.bmp", winM);
+
+	person->action = idle;
+
+	return person;
+}
+
+void UpdateFighter(Person* fighter, Camera* camera)
 {
 	fighter->x = camera->x + SCREEN_WIDTH / 2 * StartPointScale;
 	fighter->y = camera->y + SCREEN_HEIGHT / 2 * StartPointScale;
 }
 
-bool fighterInCameraCatchX(Object* fighter, Camera* camera)
+bool fighterInCameraCatchX(Person* fighter, Camera* camera)
 {
 	float dx = (fighter->x- SCREEN_WIDTH / 2 * StartPointScale - camera->x) * (fighter->x - SCREEN_WIDTH/2*StartPointScale - camera->x);
 	//printf("%f  %i \n", dx, SPEED * SPEED * 10);
@@ -186,81 +291,174 @@ bool fighterInCameraCatchX(Object* fighter, Camera* camera)
 	return false;
 }
 
-bool fighterInCameraCatchY(Object* fighter, Camera* camera)
+bool fighterInCameraCatchY(Person* fighter, Camera* camera)
 {
 	float dy = fighter->y - camera->y;
-	printf("%f %i  %i %i \n",dy, fighter->y, camera->y, SPEED * 10);
+	//printf("%f %i  %i %i \n",dy, fighter->y, camera->y, SPEED * 10);
 	if (dy < SPEED* 15)
 		return true;
 	return false;
 }
 
-// obsluga zdarzeñ (o ile jakieœ zasz³y) / handling of events (if there were any)
-void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Object* fighter, Pos* startPoint, Pos* endPoint)
+// ACTION FUNCTIONS
+
+void MoveFighterUP(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, int times)
+{
+	for (int i = 0; i < times; i++)
+	{
+		if (camera->y > endPoint->y && fighterInCameraCatchY(fighter, camera))
+		{
+			camera->y -= SPEED;
+			fighter->y -= SPEED;
+		}
+		else if (fighter->y > endPoint->y + SCREEN_HEIGHT / 2 * StartPointScale)
+			fighter->y -= SPEED;
+		else return;
+	}
+}
+
+void MoveFighterDown(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, int times)
+{
+	for (int i = 0; i < times; i++)
+	{
+		if (camera->y * 2 < startPoint->y + SCREEN_HEIGHT * StartPointScale && !fighterInCameraCatchY(fighter, camera))
+		{
+			camera->y += SPEED;
+			fighter->y += SPEED;
+		}
+		else if (fighter->y < startPoint->y - fighter->sprite->h / 4)
+			fighter->y += SPEED;\
+		else return;
+	}
+}
+
+void MoveFighterLeft(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, int times)
+{
+	for (int i = 0; i < times; i++)
+	{
+		fighter->flipped = true;
+		if (camera->x > startPoint->x + SCREEN_WIDTH / 2 && fighterInCameraCatchX(fighter, camera))
+		{
+			camera->x -= SPEED;
+			fighter->x -= SPEED;
+		}
+		else if (fighter->x > startPoint->x + SCREEN_WIDTH / 2 + fighter->sprite->w)
+			fighter->x -= SPEED;
+		else return;
+	}
+}
+
+void MoveFighterRight(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, int times)
+{
+	for (int i = 0; i < times; i++)
+	{
+		fighter->flipped = false;
+		if (camera->x < endPoint->x - SCREEN_WIDTH * StartPointScale && fighterInCameraCatchX(fighter, camera))
+		{
+			camera->x += SPEED;
+			fighter->x += SPEED;
+		}
+		else if (fighter->x < endPoint->x - fighter->sprite->w)
+			fighter->x += SPEED;
+		else return;
+	}
+}
+
+void Punch(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
+{
+	fighter->action = punch;
+	if(!fighter->flipped)
+		MoveFighterRight(fighter, camera, endPoint, startPoint, 2);
+	else
+		MoveFighterLeft(fighter, camera, endPoint, startPoint, 2);
+	fighter->frameCounter = fps/3;
+}
+
+void Kick(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
+{
+	fighter->action = kick;
+	if (!fighter->flipped)
+		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
+	else
+		MoveFighterLeft(fighter, camera, endPoint, startPoint, 4);
+	fighter->frameCounter = fps* 1.5;
+}
+
+void Movement(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint)
+{ 
+	fighter->action = move;
+	switch (key)
+	{
+		case UP:
+			MoveFighterUP(fighter, camera, endPoint, startPoint, 1);
+			break;
+		case DOWN:
+			MoveFighterDown(fighter, camera, endPoint, startPoint, 1);
+			break;
+		case LEFT:
+			MoveFighterLeft(fighter, camera, endPoint, startPoint, 1);
+			break;
+		case RIGHT:
+			MoveFighterRight(fighter, camera, endPoint, startPoint, 1);
+			break;
+	}
+}
+
+void Combat(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
+{
+	switch (key)
+	{
+		case PUNCH:
+			Punch(fighter, camera, endPoint, startPoint, fps);
+			break;
+
+		case KICK:
+			Kick(fighter, camera, endPoint, startPoint, fps);
+			break;
+
+		default:
+			break;
+	}
+}
+
+// obsluga zdarzen (o ile jakies zaszly)
+void CheckEvent(Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Person* fighter, Pos* startPoint, Pos* endPoint, double fps)
 {
 	//printf("%i %i %i %i  %i %i\n", fighter->x, fighter->y, camera->x, camera->y, endPoint->y - SCREEN_HEIGHT * StartPointScale, startPoint->y);
+
+	if (fighter->frameCounter > 0)
+		return;
+
 	while (SDL_PollEvent(&event)) {
-		switch (event.type) {
-		case SDL_KEYDOWN:
-			if (event.key.keysym.sym == SDLK_ESCAPE) *quit = 1;
-			else if (event.key.keysym.sym == SDLK_n) *game = 1;
-			else if (event.key.keysym.sym == UP)
+		// Dla przytrzymania przycisku
+		if (event.key.repeat != 0 && event.type == SDL_KEYDOWN)
+		{
+				Movement(event.key.keysym.sym, fighter, camera, endPoint, startPoint);
+		}
+		else // Dla pojedynczego klikniecia przycisku
+		{
+			switch (event.type)
 			{
-				if (camera->y > endPoint->y && fighterInCameraCatchY(fighter, camera))
-				{
-					camera->y -= SPEED;
-					fighter->y -= SPEED;
-				}
-				else if (fighter->y > endPoint->y + SCREEN_HEIGHT/2*StartPointScale)
-				{
-					fighter->y -= SPEED;
-				}
+				case SDL_KEYDOWN:
+					if (event.key.keysym.sym == SDLK_ESCAPE) *quit = 1;
+					else if (event.key.keysym.sym == SDLK_n) *game = 1;
+					else Combat(event.key.keysym.sym, fighter, camera, endPoint, startPoint, fps);
+					break;
+				case SDL_QUIT:
+					*quit = 1;
+					break;
+				case SDL_KEYUP:
+					if (event.key.keysym.sym == UP || event.key.keysym.sym == DOWN || event.key.keysym.sym == LEFT || event.key.keysym.sym == RIGHT)
+						fighter->action = idle;
+					break;
+				default:
+					break;
 			}
-			else if (event.key.keysym.sym == DOWN)
-			{
-				if (camera->y*2 < startPoint->y + SCREEN_HEIGHT* StartPointScale && !fighterInCameraCatchY(fighter, camera))
-				{
-					camera->y += SPEED;
-					fighter->y += SPEED;
-				}
-				else if (fighter->y < startPoint->y - fighter->sprite->h/4)
-				{
-					fighter->y += SPEED;
-				}
-			}
-			else if (event.key.keysym.sym == LEFT)
-			{
-				if (camera->x > startPoint->x + SCREEN_WIDTH/2 && fighterInCameraCatchX(fighter, camera))
-				{
-					camera->x -= SPEED;
-					fighter->x -= SPEED;
-				}
-				else if (fighter->x > startPoint->x + SCREEN_WIDTH / 2 + fighter->sprite->w)
-				{
-					fighter->x -= SPEED;
-				}
-			}
-			else if (event.key.keysym.sym == RIGHT)
-			{
-				if (camera->x < endPoint->x - SCREEN_WIDTH * StartPointScale && fighterInCameraCatchX(fighter, camera))
-				{
-					camera->x += SPEED;
-					fighter->x += SPEED;
-				}
-				else if (fighter->x < endPoint->x - fighter->sprite->w)
-				{
-					fighter->x += SPEED;
-				}
-			}
-			break;
-		case SDL_QUIT:
-			*quit = 1;
-			break;
-		};
+		}
 	};
 }
 
-//Ustawia w³asnoœci okna i wyœwietlania
+//Ustawia wlasnoœci okna i wyœwietlania
 void SetRenderedWindow(int* rc, WinManager* winM)
 {
 	// tryb pe³noekranowy
@@ -291,8 +489,8 @@ void SetRenderedWindow(int* rc, WinManager* winM)
 
 }
 
-//Pêtla wykonuj¹ca siê co klatkê
-void UpdateLoop(WinManager* winM, Object* fighter, Object* platform, Object* domek, int* quit)
+//Petla wykonujaca sie co klatke
+void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* domek, int* quit)
 {
 	SDL_Event event;
 	int t1, t2, frames, game;
@@ -343,13 +541,17 @@ void UpdateLoop(WinManager* winM, Object* fighter, Object* platform, Object* dom
 			fpsTimer -= 0.5;
 		};
 
+		CheckEvent(camera, event, quit, &game, platform, fighter, startPoint, endPoint, fps);
+
+		// Wizualizacja
+		
 		SDL_FillRect(winM->screen, NULL, niebieski);
 
 		DrawSurface(domek, camera);
 
 		DrawSurface(platform, camera);
 
-		DrawFighter(fighter, camera, worldTime);
+		DrawFighter(fighter, camera);
 
 		DrawInfo(winM, zielony, czarny, worldTime, fps);
 
@@ -357,8 +559,6 @@ void UpdateLoop(WinManager* winM, Object* fighter, Object* platform, Object* dom
 		SDL_RenderClear(winM->renderer);
 		SDL_RenderCopy(winM->renderer, winM->scrtex, NULL, NULL);
 		SDL_RenderPresent(winM->renderer);
-
-		CheckEvent(camera, event, quit, &game, platform, fighter, startPoint, endPoint);
 
 		frames++;
 	};
@@ -405,7 +605,7 @@ int main(int argc, char** argv) {
 	Object* domek = InitObject(SCREEN_WIDTH/1.5, SCREEN_HEIGHT * StartPointScale, "./images/background.bmp", winM);
 
 	//Stworzenie objektu gracza
-	Object* fighter = InitObject(SCREEN_WIDTH / 2, SCREEN_HEIGHT * StartPointScale / 2, "./images/fighter.bmp", winM);
+	Person* fighter = InitPerson(SCREEN_WIDTH / 2, SCREEN_HEIGHT * StartPointScale / 2, winM);
 
 	platform->y =  platform->y * 2.7;
 	domek->y = domek->y*2.7 - domek->sprite->h + platform->sprite->h/4;
