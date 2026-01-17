@@ -30,7 +30,7 @@ extern "C" {
 #define SPEED 10
 
 #define MaxBuforSize 5
-#define COMBOS_COUNT 1
+#define COMBOS_COUNT 4
 
 //Structure of an object to render
 struct Object
@@ -41,7 +41,7 @@ struct Object
 };
 
 enum Action {
-	idle = 1, move, kick , punch, kickcombo
+	idle = 1, move, kick , punch, kickcombo, lowpunchcombo, dashrightcombo, dashleftcombo
 };
 
 // Struktura dla postaci walczących w grze
@@ -59,6 +59,8 @@ struct Person
 	SDL_Surface* moveFlipped;
 	SDL_Surface* kickcombo;
 	SDL_Surface* kickcomboFlipped;
+	SDL_Surface* lowpunchcombo;
+	SDL_Surface* lowpunchcomboFlipped;
 
 	float frameCounter = 0;
 
@@ -91,6 +93,7 @@ struct Combo {
 	char* keysList;
 	//SDL_Surface** framesList;
 	double separationTime;
+	bool active;
 };
 
 struct notedEvent {
@@ -133,6 +136,10 @@ SDL_Surface* getFighterAnimSprite(Person* fighter)
 		if (fighter->flipped)
 			return fighter->punchFlipped;
 		return fighter->punch;
+	case lowpunchcombo:
+		if (fighter->flipped)
+			return fighter->lowpunchcomboFlipped;
+		return fighter->lowpunchcombo;
 		break;
 
 	case 5:// kickcombo
@@ -314,6 +321,9 @@ Person* InitPerson(int x, int y, WinManager* winM)
 	person->kickcombo = getSprite("./images/kickcombo.bmp", winM);
 	person->kickcomboFlipped = getSprite("./images/kickcomboFlipped.bmp", winM);
 
+	person->lowpunchcombo = getSprite("./images/lowpunchcombo.bmp", winM);
+	person->lowpunchcomboFlipped = getSprite("./images/lowpunchcomboFlipped.bmp", winM);
+
 	person->action = idle;
 
 	return person;
@@ -342,12 +352,15 @@ void AddCombo(Combo** comboList, Action action, char* keyList, float separationT
 {
 	for (size_t i = 0; i <COMBOS_COUNT; i++)
 	{
-		if (comboList[i] == NULL)
-			continue;
-		comboList[i] = (Combo*)malloc(sizeof(Combo));
-		comboList[i]->action = action;
-		comboList[i]->keysList = keyList;
-		comboList[i]->separationTime = separationTime;
+		if (!comboList[i]->active)
+		{
+			comboList[i] = (Combo*)malloc(sizeof(Combo));
+			comboList[i]->action = action;
+			comboList[i]->keysList = keyList;
+			comboList[i]->separationTime = separationTime;
+			comboList[i]->active = true;
+			return;
+		}
 	}
 }
 
@@ -441,6 +454,9 @@ void MoveFighterRight(Person* fighter, Camera* camera, Pos* endPoint, Pos* start
 
 void Punch(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
+	if (fighter->frameCounter > 0)
+		return;
+
 	fighter->action = punch;
 	if(!fighter->flipped)
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 2);
@@ -451,6 +467,8 @@ void Punch(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, doub
 
 void Kick(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
+	if (fighter->frameCounter > 0)
+		return;
 	fighter->action = kick;
 	if (!fighter->flipped)
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
@@ -461,12 +479,52 @@ void Kick(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, doubl
 
 void KickCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
+	if (fighter->action == kickcombo)
+		return;
+
 	fighter->action = kickcombo;
 	if (!fighter->flipped)
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
 	else
 		MoveFighterLeft(fighter, camera, endPoint, startPoint, 4);
 	fighter->frameCounter = fps * 1.5;
+}
+
+void LowPunchCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
+{
+	if (fighter->action == lowpunchcombo)
+		return;
+	fighter->action = lowpunchcombo;
+	if (!fighter->flipped)
+		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
+	else
+		MoveFighterLeft(fighter, camera, endPoint, startPoint, 4);
+	MoveFighterUP(fighter, camera, endPoint, startPoint, 2);
+	fighter->frameCounter = fps * 1.5;
+}
+
+void DashRightCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
+{
+	if (fighter->action == dashrightcombo)
+		return;
+
+	bool flipped = fighter->flipped;
+	MoveFighterRight(fighter, camera, endPoint, startPoint, 10);
+
+	fighter->flipped = flipped;
+	fighter->frameCounter = fps / 2;
+}
+
+void DashLeftCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
+{
+	if (fighter->action == dashleftcombo)
+		return;
+
+	bool flipped = fighter->flipped;
+	MoveFighterLeft(fighter, camera, endPoint, startPoint, 10);
+
+	fighter->flipped = flipped;
+	fighter->frameCounter = fps / 2;
 }
 
 // INPUT CONTROL FUNCTIONS
@@ -513,6 +571,15 @@ void ActivateCombo(Action action, Person* fighter, Camera* camera, Pos* endPoint
 	{
 		case kickcombo:
 			KickCombo(fighter, camera, endPoint, startPoint, fps);
+			break;
+		case lowpunchcombo:
+			LowPunchCombo(fighter, camera, endPoint, startPoint, fps);
+			break;
+		case dashrightcombo:
+			DashRightCombo(fighter, camera, endPoint, startPoint, fps);
+			break;
+		case dashleftcombo:
+			DashLeftCombo(fighter, camera, endPoint, startPoint, fps);
 			break;
 		default:
 			break;
@@ -757,8 +824,16 @@ int main(int argc, char** argv) {
 	domek->y = domek->y*2.7 - domek->sprite->h + platform->sprite->h/4;
 
 	Combo** comboList = (Combo**)malloc(sizeof(Combo*) * COMBOS_COUNT);
+	for (size_t i = 0; i < COMBOS_COUNT; i++)
+	{
+		comboList[i] = (Combo*)malloc(sizeof(Combo));
+		comboList[i]->active = false;
+	}
 
 	AddCombo(comboList, kickcombo, "kkk", 0.3);
+	AddCombo(comboList, lowpunchcombo, "pkp", 0.3);
+	AddCombo(comboList, dashrightcombo, "dd", 0.3);
+	AddCombo(comboList, dashleftcombo, "aa", 0.3);
 
 	int quit = 0;
 
