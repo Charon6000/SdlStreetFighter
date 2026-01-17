@@ -1,31 +1,31 @@
 ﻿  main.cpp
 C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(114,10): warning C4477: „printf”: ciąg formatu „%c” wymaga argumentu typu „int”, ale argument 1 ze zmienną liczbą argumentów ma typ „char *”
 C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(114,10): warning C4313: „printf”: „%c” w ciągu formatu powoduje konflikt z argumentem 1 typu „char *”
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(238,38): warning C4267: "argument": konwersja z "size_t" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(245,64): warning C4267: "argument": konwersja z "size_t" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(248,64): warning C4267: "argument": konwersja z "size_t" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(237,5): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(244,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(247,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(250,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(247,38): warning C4267: "argument": konwersja z "size_t" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(254,64): warning C4267: "argument": konwersja z "size_t" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(257,64): warning C4267: "argument": konwersja z "size_t" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(246,5): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
 C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(253,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(382,25): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(385,39): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(452,11): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(256,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(259,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(262,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(391,25): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(394,39): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
 C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(461,11): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(539,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(549,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(559,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(570,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(580,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(593,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(896,44): warning C4244: "argument": konwersja z "double" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(899,41): warning C4244: "argument": konwersja z "double" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(904,29): warning C4244: "=": konwersja z "double" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(905,45): warning C4244: "=": konwersja z "double" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(909,40): warning C4305: "argument": obcięcie z "double" do "float"
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(910,44): warning C4305: "argument": obcięcie z "double" do "float"
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(911,44): warning C4305: "argument": obcięcie z "double" do "float"
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(912,43): warning C4305: "argument": obcięcie z "double" do "float"
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(156): warning C4715: "getFighterAnimSprite”: niewszystkie ścieżki kodu zwracają wartość
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(470,11): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(548,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(558,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(568,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(579,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(589,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(599,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(902,44): warning C4244: "argument": konwersja z "double" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(905,41): warning C4244: "argument": konwersja z "double" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(910,29): warning C4244: "=": konwersja z "double" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(911,45): warning C4244: "=": konwersja z "double" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(915,40): warning C4305: "argument": obcięcie z "double" do "float"
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(916,44): warning C4305: "argument": obcięcie z "double" do "float"
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(917,44): warning C4305: "argument": obcięcie z "double" do "float"
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(918,43): warning C4305: "argument": obcięcie z "double" do "float"
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(165): warning C4715: "getFighterAnimSprite”: niewszystkie ścieżki kodu zwracają wartość
   szablon2vs19.vcxproj -> C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\x64\Debug\szablon2vs19.exe

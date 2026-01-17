@@ -147,10 +147,19 @@ SDL_Surface* getFighterAnimSprite(Person* fighter)
 		return fighter->lowpunchcombo;
 		break;
 
-	case 5:// kickcombo
+	case kickcombo:
 		if (fighter->flipped)
 			return fighter->kickcomboFlipped;
 		return fighter->kickcombo;
+		break;
+
+	case punched:
+		if (fighter->flipped)
+			return fighter->punchedFlipped;
+		return fighter->punched;
+		break;
+
+	default:
 		break;
 	}
 }
@@ -583,9 +592,6 @@ void DashRightCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPo
 void DashLeftCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
 	fighter->action = dashleftcombo;
-	if (fighter->action == dashleftcombo)
-		return;
-
 	bool flipped = fighter->flipped;
 	MoveFighterLeft(fighter, camera, endPoint, startPoint, 10);
 
