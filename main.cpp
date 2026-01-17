@@ -44,7 +44,7 @@ struct Object
 };
 
 enum Action {
-	idle = 1, move, kick , punch, kickcombo, lowpunchcombo, dashrightcombo, dashleftcombo
+	idle = 1, move, kick , punch, kickcombo, lowpunchcombo, dashrightcombo, dashleftcombo, punched
 };
 
 // Struktura dla postaci walczących w grze
@@ -64,6 +64,8 @@ struct Person
 	SDL_Surface* kickcomboFlipped;
 	SDL_Surface* lowpunchcombo;
 	SDL_Surface* lowpunchcomboFlipped;
+	SDL_Surface* punched;
+	SDL_Surface* punchedFlipped;
 
 	float frameCounter = 0;
 
@@ -188,26 +190,6 @@ void DrawSurface(Object* object, Camera* camera) {
 	SDL_BlitSurface(object->sprite, NULL, object->screen, &dest);
 };
 
-void DrawFighter(Person* object, Camera* camera) {
-	if (object->frameCounter > 0)
-	{
-		object->frameCounter -= 1;
-	}
-	else if(object->action != idle)
-	{
-		object->frameCounter = 0;
-		object->action = idle;
-	}
-
-	SDL_Surface* sprite = getFighterAnimSprite(object);
-	SDL_Rect dest;
-	dest.x = object->x - sprite->w / 2 - camera->x;
-	dest.y = object->y - sprite->h / 2 - camera->y;
-	dest.w = sprite->w;
-	dest.h = sprite->h;
-	SDL_BlitSurface(sprite, NULL, object->screen, &dest);
-};
-
 // rysowanie pojedynczego pixela
 void DrawPixel(SDL_Surface* surface, int x, int y, Uint32 color) {
 	int bpp = surface->format->BytesPerPixel;
@@ -233,8 +215,11 @@ void DrawRectangle(SDL_Surface* screen, int x, int y, int l, int k,
 	DrawLine(screen, x + l - 1, y, k, 0, 1, outlineColor);
 	DrawLine(screen, x, y, l, 1, 0, outlineColor);
 	DrawLine(screen, x, y + k - 1, l, 1, 0, outlineColor);
-	for (i = y + 1; i < y + k - 1; i++)
-		DrawLine(screen, x + 1, i, l - 2, 1, 0, fillColor);
+	if (fillColor != NULL)
+	{
+		for (i = y + 1; i < y + k - 1; i++)
+			DrawLine(screen, x + 1, i, l - 2, 1, 0, fillColor);
+	}
 };
 
 void DrawInfo(WinManager* winM, int foreground, int background, double worldTime, double fps, notedEvent** bufor)
@@ -268,6 +253,29 @@ void DrawInfo(WinManager* winM, int foreground, int background, double worldTime
 	sprintf(text, "%c \030, %c \031, %c \032, %c \033 ", UP, DOWN, RIGHT, LEFT);
 	DrawString(winM->screen, 10, 30, text, winM->charset);
 }
+
+void DrawFighter(Person* object, Camera* camera, WinManager* winM, int foreground) {
+	if (object->frameCounter > 0)
+	{
+		object->frameCounter -= 1;
+	}
+	else if (object->action != idle)
+	{
+		object->frameCounter = 0;
+		object->action = idle;
+	}
+
+	SDL_Surface* sprite = getFighterAnimSprite(object);
+	SDL_Rect dest;
+	dest.x = object->x - sprite->w / 2 - camera->x;
+	dest.y = object->y - sprite->h / 2 - camera->y;
+	dest.w = sprite->w;
+	dest.h = sprite->h;
+	SDL_BlitSurface(sprite, NULL, object->screen, &dest);
+	//DrawRectangle(winM->screen, 4, 4, SCREEN_WIDTH - 8, 36, foreground, background);
+	if(winM->devMode)
+		DrawRectangle(winM->screen, dest.x, dest.y, dest.w, dest.h, foreground, NULL);
+};
 
 //Czysci pamiec podrêczna
 void ClearMemory(WinManager* winM)
@@ -326,6 +334,9 @@ Person* InitPerson(int x, int y, WinManager* winM)
 
 	person->lowpunchcombo = getSprite("./images/lowpunchcombo.bmp", winM);
 	person->lowpunchcomboFlipped = getSprite("./images/lowpunchcomboFlipped.bmp", winM);
+
+	person->punched = getSprite("./images/punched.bmp", winM);
+	person->punchedFlipped = getSprite("./images/punchedFlipped.bmp", winM);
 
 	person->action = idle;
 
@@ -396,6 +407,19 @@ Person** InitEnemiesList(WinManager* winM, Pos* startPoint, Pos* endPoint, Perso
 		printf("%i %i\n", enemies[i]->x, enemies[i]->y);
 	}
 	return enemies;
+}
+
+notedEvent** InitBufor()
+{
+	notedEvent** bufor = (notedEvent**)malloc(sizeof(notedEvent*) * MaxBuforSize);
+	for (size_t i = 0; i < MaxBuforSize; i++)
+	{
+		bufor[i] = (notedEvent*)malloc(sizeof(*bufor[i]));
+		bufor[i]->key = 'x';
+		bufor[i]->separationTime = 0;
+		bufor[i]->clickedTime = 0;
+	}
+	return bufor;
 }
 
 void OverriteBufor(notedEvent** bufor, notedEvent* notedel)
@@ -507,9 +531,6 @@ void MoveFighterRight(Person* fighter, Camera* camera, Pos* endPoint, Pos* start
 
 void Punch(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
-	if (fighter->frameCounter > 0)
-		return;
-
 	fighter->action = punch;
 	if(!fighter->flipped)
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 2);
@@ -520,8 +541,6 @@ void Punch(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, doub
 
 void Kick(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
-	if (fighter->frameCounter > 0)
-		return;
 	fighter->action = kick;
 	if (!fighter->flipped)
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
@@ -532,9 +551,6 @@ void Kick(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, doubl
 
 void KickCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
-	if (fighter->action == kickcombo)
-		return;
-
 	fighter->action = kickcombo;
 	if (!fighter->flipped)
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
@@ -545,8 +561,6 @@ void KickCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, 
 
 void LowPunchCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
-	if (fighter->action == lowpunchcombo)
-		return;
 	fighter->action = lowpunchcombo;
 	if (!fighter->flipped)
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
@@ -558,9 +572,7 @@ void LowPunchCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoi
 
 void DashRightCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
-	if (fighter->action == dashrightcombo)
-		return;
-
+	fighter->action = dashrightcombo;
 	bool flipped = fighter->flipped;
 	MoveFighterRight(fighter, camera, endPoint, startPoint, 10);
 
@@ -570,6 +582,7 @@ void DashRightCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPo
 
 void DashLeftCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
+	fighter->action = dashleftcombo;
 	if (fighter->action == dashleftcombo)
 		return;
 
@@ -578,6 +591,20 @@ void DashLeftCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoi
 
 	fighter->flipped = flipped;
 	fighter->frameCounter = fps / 2;
+}
+
+bool ValidAction(Person* fighter)
+{
+	if (fighter->frameCounter > 0)
+		return false;
+	return true;
+}
+
+bool ValidCombo(Person* fighter, Action action)
+{
+	if (fighter->action == action)
+		return false;
+	return true;
 }
 
 // INPUT CONTROL FUNCTIONS
@@ -603,6 +630,9 @@ void Movement(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* sta
 
 void Combat(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
+	if (!ValidAction(fighter))
+		return;
+
 	switch (key)
 	{
 		case PUNCH:
@@ -620,6 +650,8 @@ void Combat(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* start
 
 void ActivateCombo(Action action, Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
+	if (!ValidCombo(fighter, action))
+		return;
 	switch (action)
 	{
 		case kickcombo:
@@ -770,11 +802,6 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 	camera->x = SCREEN_WIDTH / 2;
 	camera->y = SCREEN_HEIGHT / 2 - platform->sprite->h/3;
 
-	/*for (size_t i = 0; i < MAX_ENEMIES_COUNT; i++)
-	{
-		UpdateFighter(enemies[i], camera);
-	}*/
-
 	Pos* startPoint = (Pos*)malloc(sizeof(Pos));
 	Pos* endPoint = (Pos*)malloc(sizeof(Pos));
 
@@ -791,14 +818,7 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 	// Ustworz wrogow
 	Person** enemies = InitEnemiesList(winM, startPoint, endPoint, fighter);
 
-	notedEvent** bufor = (notedEvent**)malloc(sizeof(notedEvent*) * MaxBuforSize);
-	for (size_t i = 0; i < MaxBuforSize; i++)
-	{
-		bufor[i] = (notedEvent*)malloc(sizeof(*bufor[i]));
-		bufor[i]->key = 'x';
-		bufor[i]->separationTime = 0;
-		bufor[i]->clickedTime = 0;
-	}
+	notedEvent** bufor = InitBufor();
 
 	while (!game && *quit == 0)
 	{
@@ -825,13 +845,11 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 
 		DrawSurface(platform, camera);
 
+		// Narysuj wszystkich przeciwkikow
 		for (size_t i = 0; i < MAX_ENEMIES_COUNT; i++)
-		{
-			DrawFighter(enemies[i], camera);
-			//printf("%i %i", enemies[i]->x, enemies[i]->y);
-		}
+			DrawFighter(enemies[i], camera, winM, zielony);
 
-		DrawFighter(fighter, camera);
+		DrawFighter(fighter, camera, winM, zielony);
 
 		DrawInfo(winM, zielony, czarny, worldTime, fps, bufor);
 		CheckEvent(winM, zielony, czarny, camera, event, quit, &game, platform, fighter, startPoint, endPoint, fps, worldTime, bufor, comboList);
