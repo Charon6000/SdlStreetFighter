@@ -30,6 +30,7 @@ extern "C" {
 #define SPEED 10
 
 #define MaxBuforSize 5
+#define COMBOS_COUNT 1
 
 //Structure of an object to render
 struct Object
@@ -87,9 +88,9 @@ struct Pos {
 
 struct Combo {
 	Action action;
-	SDL_Keycode** keysList;
-	SDL_Surface** framesList;
-	double frameTime;
+	char* keysList;
+	//SDL_Surface** framesList;
+	double separationTime;
 };
 
 struct notedEvent {
@@ -113,22 +114,22 @@ SDL_Surface* getFighterAnimSprite(Person* fighter)
 {
 	switch (fighter->action)
 	{
-	case 1: //idle
+	case idle:
 		if (fighter->flipped)
 			return fighter->spriteFlipped;
 		return fighter->sprite;
 		break;
-	case 2:// move
+	case move:
 		if (fighter->flipped)
 			return fighter->moveFlipped;
 		return fighter->move;
 		break;
-	case 3:// kick
+	case kick:
 		if (fighter->flipped)
 			return fighter->kickFlipped;
 		return fighter->kick;
 		break;
-	case 4:// punch
+	case punch:
 		if (fighter->flipped)
 			return fighter->punchFlipped;
 		return fighter->punch;
@@ -204,7 +205,7 @@ void DrawPixel(SDL_Surface* surface, int x, int y, Uint32 color) {
 	*(Uint32*)p = color;
 };
 
-// rysowanie linii o dlugoœci l w pionie (gdy dx = 0, dy = 1) 
+// rysowanie linii o dlugosci l w pionie (gdy dx = 0, dy = 1) 
 // beda poziomie (gdy dx = 1, dy = 0)
 void DrawLine(SDL_Surface* screen, int x, int y, int l, int dx, int dy, Uint32 color) {
 	for (int i = 0; i < l; i++) {
@@ -323,8 +324,8 @@ notedEvent* InitNotedEvent(double worldTime, char key, notedEvent** bufor)
 	notedEvent* notedel = (notedEvent*)malloc(sizeof(notedEvent));
 	notedel->clickedTime = worldTime;
 	notedel->key = key;
-	if (bufor[MaxBuforSize-1])
-		notedel->separationTime = worldTime - bufor[MaxBuforSize-1]->clickedTime;
+	if (bufor[0])
+		notedel->separationTime = worldTime - bufor[0]->clickedTime;
 	return notedel;
 }
 
@@ -335,6 +336,19 @@ void OverriteBufor(notedEvent** bufor, notedEvent* notedel)
 		bufor[i] = bufor[i-1];
 	}
 	bufor[0] = notedel;
+}
+
+void AddCombo(Combo** comboList, Action action, char* keyList, float separationTime)
+{
+	for (size_t i = 0; i <COMBOS_COUNT; i++)
+	{
+		if (comboList[i] == NULL)
+			continue;
+		comboList[i] = (Combo*)malloc(sizeof(Combo));
+		comboList[i]->action = action;
+		comboList[i]->keysList = keyList;
+		comboList[i]->separationTime = separationTime;
+	}
 }
 
 void UpdateFighter(Person* fighter, Camera* camera)
@@ -488,23 +502,56 @@ void Combat(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* start
 			Kick(fighter, camera, endPoint, startPoint, fps);
 			break;
 
-		case KICKCOMBO:
-			KickCombo(fighter, camera, endPoint, startPoint, fps);
-			break;
-
 		default:
 			break;
 	}
 }
 
+void ActivateCombo(Action action, Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
+{
+	switch (action)
+	{
+		case kickcombo:
+			KickCombo(fighter, camera, endPoint, startPoint, fps);
+			break;
+		default:
+			break;
+	}
+}
+
+bool CheckCombo(Combo* combo, notedEvent** bufor)
+{
+	for (size_t j = 0; j < strlen(combo->keysList); j++)
+	{
+		printf("%f %c\n", bufor[j]->separationTime, bufor[j]->key);
+		if (combo->keysList[j] != bufor[j]->key || (j != strlen(combo->keysList)-1 && combo->separationTime < bufor[j]->separationTime))
+			return false;
+	}
+	return true;
+}
+
+bool CheckCombosPattern(Combo** comboList, notedEvent** bufor, Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
+{
+	for (size_t i = 0; i < COMBOS_COUNT; i++)
+	{
+		if (CheckCombo(comboList[i], bufor))
+		{
+			printf("Dziala!!!!!\n");
+			ActivateCombo(comboList[i]->action, fighter, camera, endPoint, startPoint, fps);
+			return true;
+		}
+	}
+	return false;
+}
+
 // obsluga zdarzen (o ile jakies zaszly)
-void CheckEvent(WinManager* winM, int foreground, int background, Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Person* fighter, Pos* startPoint, Pos* endPoint, double fps, double worldTime, notedEvent** bufor)
+void CheckEvent(WinManager* winM, int foreground, int background, Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Person* fighter, Pos* startPoint, Pos* endPoint, double fps, double worldTime, notedEvent** bufor, Combo** comboList)
 {
 	//printf("%i %i %i %i  %i %i\n", fighter->x, fighter->y, camera->x, camera->y, endPoint->y - SCREEN_HEIGHT * StartPointScale, startPoint->y);
 
 	while (SDL_PollEvent(&event)) {
-		if (fighter->frameCounter > 0 && event.key.keysym.sym != SDLK_ESCAPE && event.key.keysym.sym != SDLK_n)
-			return;
+		/*if (fighter->frameCounter > 0 && event.key.keysym.sym != SDLK_ESCAPE && event.key.keysym.sym != SDLK_n)
+			return;*/
 		// Dla przytrzymania przycisku
 		if (event.key.repeat != 0 && event.type == SDL_KEYDOWN)
 		{
@@ -517,7 +564,10 @@ void CheckEvent(WinManager* winM, int foreground, int background, Camera* camera
 			{
 				case SDL_KEYDOWN:
 					OverriteBufor(bufor, notedkey);
-					printf("%c %f\n", bufor[0]->key, bufor[0]->separationTime);
+					//printf("%c %f\n", bufor[0]->key, bufor[0]->separationTime);
+
+					if (CheckCombosPattern(comboList, bufor, fighter, camera, endPoint, startPoint, fps))
+						return;
 
 					if (event.key.keysym.sym == SDLK_ESCAPE)
 						*quit = 1;
@@ -576,7 +626,7 @@ void SetRenderedWindow(int* rc, WinManager* winM)
 }
 
 //Petla wykonujaca sie co klatke
-void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* domek, int* quit)
+void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* domek, int* quit, Combo** comboList)
 {
 	SDL_Event event;
 	int t1, t2, frames, game;
@@ -648,7 +698,7 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 		DrawFighter(fighter, camera);
 
 		DrawInfo(winM, zielony, czarny, worldTime, fps, bufor);
-		CheckEvent(winM, zielony, czarny, camera, event, quit, &game, platform, fighter, startPoint, endPoint, fps, worldTime, bufor);
+		CheckEvent(winM, zielony, czarny, camera, event, quit, &game, platform, fighter, startPoint, endPoint, fps, worldTime, bufor, comboList);
 
 		SDL_UpdateTexture(winM->scrtex, NULL, winM->screen->pixels, winM->screen->pitch);
 		SDL_RenderClear(winM->renderer);
@@ -706,10 +756,14 @@ int main(int argc, char** argv) {
 	platform->y =  platform->y * 2.7;
 	domek->y = domek->y*2.7 - domek->sprite->h + platform->sprite->h/4;
 
+	Combo** comboList = (Combo**)malloc(sizeof(Combo*) * COMBOS_COUNT);
+
+	AddCombo(comboList, kickcombo, "kkk", 0.3);
+
 	int quit = 0;
 
 	while (!quit)
-		UpdateLoop(winM, fighter, platform, domek, &quit);
+		UpdateLoop(winM, fighter, platform, domek, &quit, comboList);
 
 	// zwolnienie powierzchni / freeing all surfaces
 	ClearMemory(winM);
