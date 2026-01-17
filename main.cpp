@@ -2,6 +2,8 @@
 #include<math.h>
 #include<stdio.h>
 #include<string.h>
+#include <stdlib.h>
+#include <time.h>
 
 extern "C" {
 #include"./SDL2-2.0.10/include/SDL.h"
@@ -31,6 +33,7 @@ extern "C" {
 
 #define MaxBuforSize 5
 #define COMBOS_COUNT 4
+#define MAX_ENEMIES_COUNT 4
 
 //Structure of an object to render
 struct Object
@@ -329,6 +332,39 @@ Person* InitPerson(int x, int y, WinManager* winM)
 	return person;
 }
 
+Person* InitEnemy(int x, int y, WinManager* winM)
+{
+	Person* person = (Person*)malloc(sizeof(Person));
+
+	person->y = y;
+	person->x = x;
+	person->screen = winM->screen;
+	person->flipped = false;
+
+	//Pobranie obrazka osoby
+	person->sprite = getSprite("./images/idle.bmp", winM);
+	person->spriteFlipped = getSprite("./images/idleFlipped.bmp", winM);
+
+	person->move = getSprite("./images/move.bmp", winM);
+	person->moveFlipped = getSprite("./images/moveFlipped.bmp", winM);
+
+	person->kick = getSprite("./images/kick.bmp", winM);
+	person->kickFlipped = getSprite("./images/kickFlipped.bmp", winM);
+
+	person->punch = getSprite("./images/punch.bmp", winM);
+	person->punchFlipped = getSprite("./images/punchFlipped.bmp", winM);
+
+	person->kickcombo = getSprite("./images/kickcombo.bmp", winM);
+	person->kickcomboFlipped = getSprite("./images/kickcomboFlipped.bmp", winM);
+
+	person->lowpunchcombo = getSprite("./images/lowpunchcombo.bmp", winM);
+	person->lowpunchcomboFlipped = getSprite("./images/lowpunchcomboFlipped.bmp", winM);
+
+	person->action = idle;
+
+	return person;
+}
+
 notedEvent* InitNotedEvent(double worldTime, char key, notedEvent** bufor)
 {
 	notedEvent* notedel = (notedEvent*)malloc(sizeof(notedEvent));
@@ -337,6 +373,29 @@ notedEvent* InitNotedEvent(double worldTime, char key, notedEvent** bufor)
 	if (bufor[0])
 		notedel->separationTime = worldTime - bufor[0]->clickedTime;
 	return notedel;
+}
+
+Combo** InitComboList()
+{
+	Combo** comboList = (Combo**)malloc(sizeof(Combo*) * COMBOS_COUNT);
+	for (size_t i = 0; i < COMBOS_COUNT; i++)
+	{
+		comboList[i] = (Combo*)malloc(sizeof(Combo));
+		comboList[i]->active = false;
+	}
+	return comboList;
+}
+
+Person** InitEnemiesList(WinManager* winM, Pos* startPoint, Pos* endPoint, Person* fighter)
+{
+	Person** enemies = (Person**)malloc(sizeof(Person*) * MAX_ENEMIES_COUNT);
+	for (size_t i = 0; i < MAX_ENEMIES_COUNT; i++)
+	{
+		enemies[i] = (Person*)malloc(sizeof(Person));
+		enemies[i] = InitEnemy(fighter->x + rand()%(endPoint->x- fighter->x), fighter->y, winM);
+		printf("%i %i\n", enemies[i]->x, enemies[i]->y);
+	}
+	return enemies;
 }
 
 void OverriteBufor(notedEvent** bufor, notedEvent* notedel)
@@ -362,12 +421,6 @@ void AddCombo(Combo** comboList, Action action, char* keyList, float separationT
 			return;
 		}
 	}
-}
-
-void UpdateFighter(Person* fighter, Camera* camera)
-{
-	fighter->x = camera->x + SCREEN_WIDTH / 2 * StartPointScale;
-	fighter->y = camera->y + SCREEN_HEIGHT / 2 * StartPointScale;
 }
 
 bool fighterInCameraCatchX(Person* fighter, Camera* camera)
@@ -695,6 +748,7 @@ void SetRenderedWindow(int* rc, WinManager* winM)
 //Petla wykonujaca sie co klatke
 void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* domek, int* quit, Combo** comboList)
 {
+	srand(42);
 	SDL_Event event;
 	int t1, t2, frames, game;
 	double delta, worldTime, fpsTimer, fps;
@@ -716,7 +770,10 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 	camera->x = SCREEN_WIDTH / 2;
 	camera->y = SCREEN_HEIGHT / 2 - platform->sprite->h/3;
 
-	UpdateFighter(fighter, camera);
+	/*for (size_t i = 0; i < MAX_ENEMIES_COUNT; i++)
+	{
+		UpdateFighter(enemies[i], camera);
+	}*/
 
 	Pos* startPoint = (Pos*)malloc(sizeof(Pos));
 	Pos* endPoint = (Pos*)malloc(sizeof(Pos));
@@ -726,6 +783,13 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 
 	endPoint->x = platform->x + platform->sprite->w/2 - fighter->sprite->w/2;
 	endPoint->y = platform->y  - fighter->sprite->h - platform->sprite->h;
+
+	// Ustaw poczatkowa pozycje gracza
+	fighter->x = startPoint->x + fighter->sprite->w*2 + SCREEN_WIDTH / 2;
+	fighter->y = camera->y + SCREEN_HEIGHT / 2 * StartPointScale;
+
+	// Ustworz wrogow
+	Person** enemies = InitEnemiesList(winM, startPoint, endPoint, fighter);
 
 	notedEvent** bufor = (notedEvent**)malloc(sizeof(notedEvent*) * MaxBuforSize);
 	for (size_t i = 0; i < MaxBuforSize; i++)
@@ -753,7 +817,6 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 			fpsTimer -= 0.5;
 		};
 
-
 		// Wizualizacja
 		
 		SDL_FillRect(winM->screen, NULL, niebieski);
@@ -761,6 +824,12 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 		DrawSurface(domek, camera);
 
 		DrawSurface(platform, camera);
+
+		for (size_t i = 0; i < MAX_ENEMIES_COUNT; i++)
+		{
+			DrawFighter(enemies[i], camera);
+			//printf("%i %i", enemies[i]->x, enemies[i]->y);
+		}
 
 		DrawFighter(fighter, camera);
 
@@ -802,13 +871,7 @@ int main(int argc, char** argv) {
 
 	 
 	// wczytanie obrazka z tekstem
-	winM->charset = SDL_LoadBMP("./cs8x8.bmp");
-	if (winM->charset == NULL) {
-		printf("SDL_LoadBMP(cs8x8.bmp) error: %s\n", SDL_GetError());
-		ClearMemory(winM);
-		SDL_Quit();
-		return 1;
-	};
+	winM->charset = getSprite("./cs8x8.bmp", winM);
 	SDL_SetColorKey(winM->charset, true, 0x000000);
 
 	//Stworzenie objektu ulicy
@@ -823,12 +886,7 @@ int main(int argc, char** argv) {
 	platform->y =  platform->y * 2.7;
 	domek->y = domek->y*2.7 - domek->sprite->h + platform->sprite->h/4;
 
-	Combo** comboList = (Combo**)malloc(sizeof(Combo*) * COMBOS_COUNT);
-	for (size_t i = 0; i < COMBOS_COUNT; i++)
-	{
-		comboList[i] = (Combo*)malloc(sizeof(Combo));
-		comboList[i]->active = false;
-	}
+	Combo** comboList = InitComboList();
 
 	AddCombo(comboList, kickcombo, "kkk", 0.3);
 	AddCombo(comboList, lowpunchcombo, "pkp", 0.3);
