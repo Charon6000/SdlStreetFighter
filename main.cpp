@@ -493,7 +493,8 @@ void MoveFighterUP(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoi
 	{
 		if (camera->y > endPoint->y && fighterInCameraCatchY(fighter, camera))
 		{
-			camera->y -= SPEED;
+			if (fighter->type == player)
+				camera->y -= SPEED;
 			fighter->y -= SPEED;
 		}
 		else if (fighter->y > endPoint->y + SCREEN_HEIGHT / 2 * StartPointScale)
@@ -508,7 +509,8 @@ void MoveFighterDown(Person* fighter, Camera* camera, Pos* endPoint, Pos* startP
 	{
 		if (camera->y * 2 < startPoint->y + SCREEN_HEIGHT * StartPointScale && !fighterInCameraCatchY(fighter, camera))
 		{
-			camera->y += SPEED;
+			if (fighter->type == player)
+				camera->y += SPEED;
 			fighter->y += SPEED;
 		}
 		else if (fighter->y < startPoint->y - fighter->sprite->h / 4)
@@ -524,7 +526,8 @@ void MoveFighterLeft(Person* fighter, Camera* camera, Pos* endPoint, Pos* startP
 		fighter->flipped = true;
 		if (camera->x > startPoint->x + SCREEN_WIDTH / 2 && fighterInCameraCatchX(fighter, camera))
 		{
-			camera->x -= SPEED;
+			if (fighter->type == player)
+				camera->x -= SPEED;
 			fighter->x -= SPEED;
 		}
 		else if (fighter->x > startPoint->x + SCREEN_WIDTH / 2 + fighter->sprite->w)
@@ -540,7 +543,8 @@ void MoveFighterRight(Person* fighter, Camera* camera, Pos* endPoint, Pos* start
 		fighter->flipped = false;
 		if (camera->x < endPoint->x - SCREEN_WIDTH * StartPointScale && fighterInCameraCatchX(fighter, camera))
 		{
-			camera->x += SPEED;
+			if(fighter->type == player)
+				camera->x += SPEED;
 			fighter->x += SPEED;
 		}
 		else if (fighter->x < endPoint->x - fighter->sprite->w)
@@ -860,12 +864,37 @@ void EnemyCombatBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 
 void EnemyRinoBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 {
+	if (enemy->action == kick && enemy->x > winM->startPoint->x && enemy->x < winM->endPoint->x)
+	{
+		if (enemy->flipped && fighter->frameCounter <=0)
+		{
+			MoveFighterLeft(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
+		}
+		else if(fighter->frameCounter <= 0)
+		{
+			MoveFighterRight(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
+		}
+		
+		if (FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE))
+		{
+			fighter->action = dead;
+			fighter->frameCounter = winM->fps;
+			winM->bonus = 1;
+		}
+		return;
+	}
+	else if (enemy->action == kick)
+	{
+		enemy->frameCounter = 0;
+		return;
+	}
+
 	bool inFollowRange = FighterInEnemyRange(fighter, enemy, FOLLOW_ENEMY_RANGE);
 	bool inCloseRange = FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE);
 	if (inFollowRange && !inCloseRange && ValidAction(enemy))
 	{
 		enemy->action = move;
-		enemy->frameCounter = winM->fps / 10;
+		enemy->frameCounter = winM->fps/5;
 
 		if (fighter->x > enemy->x)
 			enemy->flipped = false;
@@ -876,10 +905,12 @@ void EnemyRinoBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 		{
 			MoveFighterUP(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
 		}
-		else
+		else if (fighter->y > enemy->y)
 		{
 			MoveFighterDown(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
 		}
+		else
+			enemy->action = kick;
 	}
 }
 
