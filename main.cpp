@@ -292,7 +292,7 @@ void DrawInfo(WinManager* winM, int foreground, int background, double worldTime
 	sprintf(text, "%.0lf fps", fps);
 	DrawString(winM->screen, winM->screen->w - (strlen(text) * 8) - 10, 30,text, winM->charset);
 
-	sprintf(text, "ESC - quit");
+	sprintf(text, "ESC - quit | ABCDCE");
 	DrawString(winM->screen, 10 , 10, text, winM->charset);
 
 	sprintf(text, "%c \030, %c \031, %c \032, %c \033 ", UP, DOWN, RIGHT, LEFT);
@@ -825,7 +825,7 @@ void EnemyCombatBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 {
 	if (enemy->action == punched || enemy->action == dead)
 		return;
-	bool inFollowRange = FighterInEnemyRange(fighter, enemy, FOLLOW_ENEMY_RANGE);
+	bool inFollowRange = FighterInEnemyRange(fighter, enemy, SCREEN_WIDTH / 2 * StartPointScale);
 	bool inCloseRange = FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE);
 	if (inFollowRange && !inCloseRange && ValidAction(enemy))
 	{
@@ -889,7 +889,7 @@ void EnemyRinoBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 		return;
 	}
 
-	bool inFollowRange = FighterInEnemyRange(fighter, enemy, FOLLOW_ENEMY_RANGE);
+	bool inFollowRange = FighterInEnemyRange(fighter, enemy, SCREEN_WIDTH / 2 * StartPointScale);
 	bool inCloseRange = FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE);
 	if (inFollowRange && !inCloseRange && ValidAction(enemy))
 	{
