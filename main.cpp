@@ -34,6 +34,8 @@ extern "C" {
 #define MaxBuforSize 5
 #define COMBOS_COUNT 4
 #define MAX_ENEMIES_COUNT 3
+#define ATTACK_ENEMY_RANGE 50
+#define FOLLOW_ENEMY_RANGE 200
 
 //Structure of an object to render
 struct Object
@@ -45,6 +47,10 @@ struct Object
 
 enum Action {
 	idle = 1, move, kick , punch, kickcombo, lowpunchcombo, dashrightcombo, dashleftcombo, punched, dead
+};
+
+enum PersonKind {
+	player=1, enemyCombat, enemyRino 
 };
 
 // Struktura dla postaci walczących w grze
@@ -73,6 +79,7 @@ struct Person
 	float frameCounter = 0;
 
 	Action action;
+	PersonKind type;
 	int x, y;
 	bool flipped = false;
 };
@@ -97,7 +104,7 @@ struct WinManager
 	Pos* startPoint;
 	Pos* endPoint;
 
-
+	double fps;
 	int points, bonus;
 	bool devMode = false;
 };
@@ -346,7 +353,7 @@ Object* InitObject(int x, int y, char* address, WinManager* winM)
 	return object;
 }
 
-Person* InitPerson(int x, int y, WinManager* winM)
+Person* InitPerson(int x, int y, WinManager* winM, PersonKind type)
 {
 	Person* person = (Person*)malloc(sizeof(Person));
 
@@ -382,46 +389,7 @@ Person* InitPerson(int x, int y, WinManager* winM)
 
 	person->action = idle;
 	person->sprite = person->idle;
-
-	return person;
-}
-
-Person* InitEnemy(int x, int y, WinManager* winM)
-{
-	Person* person = (Person*)malloc(sizeof(Person));
-
-	person->y = y;
-	person->x = x;
-	person->screen = winM->screen;
-	person->flipped = false;
-
-	//Pobranie obrazka osoby
-	person->idle = getSprite("./images/idle.bmp", winM);
-	person->idleFlipped = getSprite("./images/idleFlipped.bmp", winM);
-
-	person->move = getSprite("./images/move.bmp", winM);
-	person->moveFlipped = getSprite("./images/moveFlipped.bmp", winM);
-
-	person->kick = getSprite("./images/kick.bmp", winM);
-	person->kickFlipped = getSprite("./images/kickFlipped.bmp", winM);
-
-	person->punch = getSprite("./images/punch.bmp", winM);
-	person->punchFlipped = getSprite("./images/punchFlipped.bmp", winM);
-
-	person->kickcombo = getSprite("./images/kickcombo.bmp", winM);
-	person->kickcomboFlipped = getSprite("./images/kickcomboFlipped.bmp", winM);
-
-	person->lowpunchcombo = getSprite("./images/lowpunchcombo.bmp", winM);
-	person->lowpunchcomboFlipped = getSprite("./images/lowpunchcomboFlipped.bmp", winM);
-
-	person->punched = getSprite("./images/punched.bmp", winM);
-	person->punchedFlipped = getSprite("./images/punchedFlipped.bmp", winM);
-
-	person->dead = getSprite("./images/dead.bmp", winM);
-	person->deadFlipped = getSprite("./images/deadFlipped.bmp", winM);
-
-	person->action = idle;
-	person->sprite = person->idle;
+	person->type = type;
 
 	return person;
 }
@@ -503,6 +471,14 @@ bool fighterInCameraCatchY(Person* fighter, Camera* camera)
 	return false;
 }
 
+bool FighterInEnemyRange(Person* fighter, Person* enemy, int range)
+{
+	float d = (fighter->x - enemy->x) + (fighter->y - enemy->y);
+	if (d * d > range * range)
+		return false;
+	return true;
+}
+
 // ACTION FUNCTIONS
 
 void MoveFighterUP(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, int times)
@@ -573,10 +549,15 @@ Person** InitEnemiesList(WinManager* winM, Pos* startPoint, Pos* endPoint, Perso
 	if (MAX_ENEMIES_COUNT < 1)
 		return enemies;
 	int maxX = endPoint->x - fighter->x - fighter->sprite->w;
+	PersonKind type;
 	for (size_t i = 0; i < MAX_ENEMIES_COUNT; i++)
 	{
 		enemies[i] = (Person*)malloc(sizeof(Person));
-		enemies[i] = InitEnemy(fighter->x + maxX/MAX_ENEMIES_COUNT * (i+1), fighter->y, winM);
+		if (i % 2)
+			type = enemyCombat;
+		else
+			type = enemyRino;
+		enemies[i] = InitPerson(fighter->x + maxX/MAX_ENEMIES_COUNT * (i+1), fighter->y, winM, type);
 	}
 	return enemies;
 }
@@ -705,7 +686,16 @@ void EnemyComboHit(Action action, WinManager* winM, Person* fighter, Person* ene
 			winM->points += kickcombo * winM->bonus;
 			enemy->action = dead;
 			enemy->frameCounter = fps;
-			MoveFighterDown(enemy, winM->camera, winM->endPoint, winM->startPoint, 6);
+			if (enemy->flipped)
+			{
+				MoveFighterRight(enemy, winM->camera, winM->endPoint, winM->startPoint, 10);
+				enemy->flipped = true;
+			}
+			else
+			{
+				MoveFighterLeft(enemy, winM->camera, winM->endPoint, winM->startPoint, 10);
+				enemy->flipped = true;
+			}
 			break;
 
 		case lowpunchcombo:
@@ -821,6 +811,35 @@ bool CheckCombosPattern(Combo** comboList, notedEvent** bufor, Person* fighter, 
 	return false;
 }
 
+void EnemyBehaviour(Person* fighter, Person* enemy, WinManager* winM)
+{
+	if (FighterInEnemyRange(fighter, enemy, FOLLOW_ENEMY_RANGE) && !FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE) && ValidAction(enemy))
+	{
+		enemy->action=move;
+		enemy->frameCounter = winM->fps / 10;
+
+		if (fighter->x > enemy->x)
+		{
+			enemy->flipped = false;
+			MoveFighterRight(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
+		}
+		else
+		{
+			enemy->flipped = true;
+			MoveFighterLeft(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
+		}
+
+		if (fighter->y < enemy->y)
+		{
+			MoveFighterUP(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
+		}
+		else
+		{
+			MoveFighterDown(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
+		}
+	}
+}
+
 // obsluga zdarzen (o ile jakies zaszly)
 void CheckEvent(WinManager* winM, int foreground, int background, Camera* camera, SDL_Event& event, int* quit, int* game, Object* platform, Person* fighter, Pos* startPoint, Pos* endPoint, double fps, double worldTime, notedEvent** bufor, Combo** comboList, Person** enemiesList)
 {
@@ -873,8 +892,6 @@ void CheckEvent(WinManager* winM, int foreground, int background, Camera* camera
 	};
 }
 
-// END - INPUT CONTROL FUNCTIONS
-
 //Ustawia wlasnosci okna i wyswietlania
 void SetRenderedWindow(int* rc, WinManager* winM)
 {
@@ -912,7 +929,7 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 	srand(time(NULL));
 	SDL_Event event;
 	int t1, t2, frames, game;
-	double delta, worldTime, fpsTimer, fps;
+	double delta, worldTime, fpsTimer;
 
 	int czarny = SDL_MapRGB(winM->screen->format, 0x00, 0x00, 0x00);
 	int zielony = SDL_MapRGB(winM->screen->format, 0x00, 0xFF, 0x00);
@@ -922,7 +939,7 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 	t1 = SDL_GetTicks();
 	frames = 0;
 	fpsTimer = 0;
-	fps = 0;
+	winM->fps = 0;
 	worldTime = 0;
 	winM->points = 0;
 	winM->bonus = 1;
@@ -961,10 +978,13 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 		worldTime += delta;
 		fpsTimer += delta;
 		if (fpsTimer > 0.5) {
-			fps = frames * 2;
+			winM->fps = frames * 2;
 			frames = 0;
 			fpsTimer -= 0.5;
 		};
+
+		for (size_t i = 0; i < MAX_ENEMIES_COUNT; i++)
+			EnemyBehaviour(fighter, enemies[i], winM);
 
 		// Wizualizacja
 		
@@ -980,8 +1000,8 @@ void UpdateLoop(WinManager* winM, Person* fighter, Object* platform, Object* dom
 
 		DrawFighter(fighter, winM->camera, winM, zielony);
 
-		DrawInfo(winM, zielony, czarny, worldTime, fps, bufor);
-		CheckEvent(winM, zielony, czarny, winM->camera, event, quit, &game, platform, fighter, winM->startPoint, winM->endPoint, fps, worldTime, bufor, comboList, enemies);
+		DrawInfo(winM, zielony, czarny, worldTime, winM->fps, bufor);
+		CheckEvent(winM, zielony, czarny, winM->camera, event, quit, &game, platform, fighter, winM->startPoint, winM->endPoint, winM->fps, worldTime, bufor, comboList, enemies);
 
 		SDL_UpdateTexture(winM->scrtex, NULL, winM->screen->pixels, winM->screen->pitch);
 		SDL_RenderClear(winM->renderer);
@@ -1027,7 +1047,7 @@ int main(int argc, char** argv) {
 	Object* domek = InitObject(SCREEN_WIDTH/1.5, SCREEN_HEIGHT * StartPointScale, "./images/background.bmp", winM);
 
 	//Stworzenie objektu gracza
-	Person* fighter = InitPerson(SCREEN_WIDTH / 2, SCREEN_HEIGHT * StartPointScale / 2, winM);
+	Person* fighter = InitPerson(SCREEN_WIDTH / 2, SCREEN_HEIGHT * StartPointScale / 2, winM, player);
 
 	platform->y =  platform->y * 2.7;
 	domek->y = domek->y*2.7 - domek->sprite->h + platform->sprite->h/4;
