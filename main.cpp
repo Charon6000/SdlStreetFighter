@@ -36,6 +36,7 @@ extern "C" {
 #define MAX_ENEMIES_COUNT 3
 #define ATTACK_ENEMY_RANGE 50
 #define FOLLOW_ENEMY_RANGE 300
+#define ANIM_ON_SEC 10
 
 //Structure of an object to render
 struct Object
@@ -46,7 +47,7 @@ struct Object
 };
 
 enum Action {
-	idle = 1, move, kick , punch, kickcombo, lowpunchcombo, dashrightcombo, dashleftcombo, punched, dead
+	idle = 8, move=6, kick =5, punch=3, kickcombo=15, lowpunchcombo=12, dashrightcombo=1, dashleftcombo=2, punched=4, dead=7
 };
 
 enum PersonKind {
@@ -59,7 +60,9 @@ struct Person
 	SDL_Surface* screen;
 	SDL_Surface* sprite;
 
-	float frameCounter = 0;
+	float stunCounter = 0;
+	int animFrameCounter = 0;
+	float animStunCounter = 0;
 
 	Action action;
 	PersonKind type;
@@ -156,11 +159,13 @@ char* getAction(Person* person)
 
 void getActionSpriteAdress(Person* person, char spriteAdress[100])
 {
-	strcpy(spriteAdress, "./images/");
-	strcat(spriteAdress, getAction(person));
+	/*strcpy(spriteAdress, "./images/");
+	strcat(spriteAdress, getAction(person));*/
 	if (person->flipped)
-		strcat(spriteAdress, "Flipped");
-	strcat(spriteAdress, ".bmp");
+		snprintf(spriteAdress, 100, "./images/%s/%sFlipped%i.bmp", getAction(person), getAction(person), person->animFrameCounter);
+	else
+		snprintf(spriteAdress, 100, "./images/%s/%s%i.bmp", getAction(person), getAction(person), person->animFrameCounter);
+	printf("%s\n", spriteAdress);
 }
 
 SDL_Surface* getFighterAnimSprite(Person* fighter, WinManager* winM)
@@ -286,23 +291,36 @@ void DrawInfo(WinManager* winM, Person* fighter, int foreground, int background,
 
 void DrawFighter(Person* object, Camera* camera, WinManager* winM, int foreground) {
 	
-	if (object->type == enemyCombat && object->frameCounter <= 0 && object->action != idle)
+	if (object->type == enemyCombat && object->stunCounter <= 0 && object->action != idle)
 	{
 		object->action = idle;
-		object->frameCounter = winM->fps;
+		object->stunCounter = winM->fps;
 	}
-	else if (object->frameCounter > 0)
+	else if (object->stunCounter > 0)
 	{
-		object->frameCounter -= 1;
+		object->stunCounter -= 1;
 	}
 	else if (object->action != idle)
 	{
-		object->frameCounter = 0;
+		object->stunCounter = 0;
 		object->action = idle;
+	}
+
+	object->animStunCounter--;
+	if (object->animStunCounter <= 0)
+	{
+		object->animFrameCounter++;
+		object->animStunCounter = winM->fps / ANIM_ON_SEC;
+	}
+	
+	if (object->animFrameCounter > object->action)
+	{
+		object->animFrameCounter = 1;
 	}
 
 	object->sprite = getFighterAnimSprite(object, winM);
 	SDL_Rect dest;
+	printf("%i", object->action);
 	dest.x = object->x - object->sprite->w / 2 - camera->x;
 	dest.y = object->y - object->sprite->h / 2 - camera->y;
 	dest.w = object->sprite->w;
@@ -353,6 +371,8 @@ Person* InitPerson(int x, int y, WinManager* winM, PersonKind type)
 	person->screen = winM->screen;
 	person->flipped = false;
 	person->action = idle;
+	person->animFrameCounter = 1;
+	person->animStunCounter = 666/8;
 
 	//Pobranie obrazka osoby
 	char spriteAdress[100];
@@ -538,11 +558,11 @@ Person** InitEnemiesList(WinManager* winM, Pos* startPoint, Pos* endPoint, Perso
 void Punch(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 {
 	fighter->action = punch;
-	if(!fighter->flipped)
+	/*if(!fighter->flipped)
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 2);
 	else
-		MoveFighterLeft(fighter, camera, endPoint, startPoint, 2);
-	fighter->frameCounter = fps/3;
+		MoveFighterLeft(fighter, camera, endPoint, startPoint, 2);*/
+	fighter->stunCounter = fps / ANIM_ON_SEC * punch;
 }
 
 void Kick(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
@@ -552,7 +572,7 @@ void Kick(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, doubl
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
 	else
 		MoveFighterLeft(fighter, camera, endPoint, startPoint, 4);
-	fighter->frameCounter = fps* 1.5;
+	fighter->stunCounter = fps/ANIM_ON_SEC * kick;
 }
 
 void KickCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
@@ -562,7 +582,7 @@ void KickCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, 
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
 	else
 		MoveFighterLeft(fighter, camera, endPoint, startPoint, 4);
-	fighter->frameCounter = fps * 1.5;
+	fighter->stunCounter = fps * 1.5;
 }
 
 void LowPunchCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
@@ -573,7 +593,7 @@ void LowPunchCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoi
 	else
 		MoveFighterLeft(fighter, camera, endPoint, startPoint, 4);
 	MoveFighterUP(fighter, camera, endPoint, startPoint, 2);
-	fighter->frameCounter = fps * 1.5;
+	fighter->stunCounter = fps * 1.5;
 }
 
 void DashRightCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
@@ -583,7 +603,7 @@ void DashRightCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPo
 	MoveFighterRight(fighter, camera, endPoint, startPoint, 10);
 
 	fighter->flipped = flipped;
-	fighter->frameCounter = fps / 2;
+	fighter->stunCounter = fps / 2;
 }
 
 void DashLeftCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
@@ -593,12 +613,12 @@ void DashLeftCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoi
 	MoveFighterLeft(fighter, camera, endPoint, startPoint, 10);
 
 	fighter->flipped = flipped;
-	fighter->frameCounter = fps / 2;
+	fighter->stunCounter = fps / 2;
 }
 
 bool ValidAction(Person* fighter)
 {
-	if (fighter->frameCounter > 0)
+	if (fighter->stunCounter > 0)
 		return false;
 	return true;
 }
@@ -626,7 +646,7 @@ void EnemyGetHit(char key, WinManager* winM, Person* fighter, Person* enemy, dou
 				winM->bonus = 1;
 			winM->points += punch * winM->bonus;
 			enemy->action = punched;
-			enemy->frameCounter = fps;
+			enemy->stunCounter = fps;
 			break;
 
 		case KICK:
@@ -636,7 +656,7 @@ void EnemyGetHit(char key, WinManager* winM, Person* fighter, Person* enemy, dou
 				winM->bonus = 1;
 			winM->points += kick * winM->bonus;
 			enemy->action = punched;
-			enemy->frameCounter = fps*2;
+			enemy->stunCounter = fps*2;
 			break;
 		default:
 			break;
@@ -658,7 +678,7 @@ void EnemyComboHit(Action action, WinManager* winM, Person* fighter, Person* ene
 				winM->bonus = 1;
 			winM->points += kickcombo * winM->bonus;
 			enemy->action = punched;
-			enemy->frameCounter = fps;
+			enemy->stunCounter = fps;
 			if (enemy->flipped)
 			{
 				MoveFighterRight(enemy, winM->camera, winM->endPoint, winM->startPoint, 10);
@@ -679,7 +699,7 @@ void EnemyComboHit(Action action, WinManager* winM, Person* fighter, Person* ene
 				winM->bonus = 1;
 			winM->points += lowpunchcombo * winM->bonus;
 			enemy->action = dead;
-			enemy->frameCounter = fps * 2;
+			enemy->stunCounter = fps * 2;
 			MoveFighterUP(enemy, winM->camera, winM->endPoint, winM->startPoint, 6);
 			break;
 		default:
@@ -693,7 +713,7 @@ void EnemyComboHit(Action action, WinManager* winM, Person* fighter, Person* ene
 void Movement(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
 { 
 	fighter->action = move;
-	fighter->frameCounter = fps / 3;
+	fighter->stunCounter = fps / 3;
 	switch (key)
 	{
 		case UP:
@@ -709,6 +729,7 @@ void Movement(char key, Person* fighter, Camera* camera, Pos* endPoint, Pos* sta
 			MoveFighterRight(fighter, camera, endPoint, startPoint, 1);
 			break;
 		default:
+			fighter->action = idle;
 			break;
 	}
 }
@@ -793,7 +814,7 @@ void EnemyCombatBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 	if (inFollowRange && !inCloseRange && ValidAction(enemy))
 	{
 		enemy->action = move;
-		enemy->frameCounter = winM->fps / 10;
+		enemy->stunCounter = winM->fps / 10;
 
 		if (fighter->x > enemy->x)
 		{
@@ -818,9 +839,9 @@ void EnemyCombatBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 	else if (inCloseRange && ValidAction(enemy) && enemy->action != punch)
 	{
 		enemy->action = punch;
-		enemy->frameCounter = winM->fps*2;
+		enemy->stunCounter = winM->fps*2;
 		fighter->action = punched;
-		fighter->frameCounter = winM->fps / 2;
+		fighter->stunCounter = winM->fps / 2;
 		winM->bonus = 1;
 	}
 }
@@ -829,11 +850,11 @@ void EnemyRinoBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 {
 	if (enemy->action == kick && enemy->x > winM->startPoint->x && enemy->x < winM->endPoint->x)
 	{
-		if (enemy->flipped && fighter->frameCounter <=0)
+		if (enemy->flipped && fighter->stunCounter <=0)
 		{
 			MoveFighterLeft(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
 		}
-		else if(fighter->frameCounter <= 0)
+		else if(fighter->stunCounter <= 0)
 		{
 			MoveFighterRight(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
 		}
@@ -841,14 +862,14 @@ void EnemyRinoBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 		if (FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE))
 		{
 			fighter->action = dead;
-			fighter->frameCounter = winM->fps;
+			fighter->stunCounter = winM->fps;
 			winM->bonus = 1;
 		}
 		return;
 	}
 	else if (enemy->action == kick)
 	{
-		enemy->frameCounter = 0;
+		enemy->stunCounter = 0;
 		return;
 	}
 
@@ -857,7 +878,7 @@ void EnemyRinoBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 	if (inFollowRange && !inCloseRange && ValidAction(enemy))
 	{
 		enemy->action = move;
-		enemy->frameCounter = winM->fps/2;
+		enemy->stunCounter = winM->fps/2;
 
 		if (fighter->x > enemy->x)
 			enemy->flipped = false;
@@ -898,7 +919,7 @@ void CheckEvent(WinManager* winM, int foreground, int background, Camera* camera
 	//printf("%i %i %i %i  %i %i\n", fighter->x, fighter->y, camera->x, camera->y, endPoint->y - SCREEN_HEIGHT * StartPointScale, startPoint->y);
 
 	while (SDL_PollEvent(&event)) {
-		/*if (fighter->frameCounter > 0 && event.key.keysym.sym != SDLK_ESCAPE && event.key.keysym.sym != SDLK_n)
+		/*if (fighter->stunCounter > 0 && event.key.keysym.sym != SDLK_ESCAPE && event.key.keysym.sym != SDLK_n)
 			return;*/
 		// Dla przytrzymania przycisku
 		if (event.key.repeat != 0 && event.type == SDL_KEYDOWN)
@@ -921,7 +942,7 @@ void CheckEvent(WinManager* winM, int foreground, int background, Camera* camera
 					else if (event.key.keysym.sym == SDLK_n)
 					{
 						*game = 1;
-						fighter->frameCounter = 0;
+						fighter->stunCounter = 0;
 						fighter->flipped = false;
 					}
 					else if (event.key.keysym.sym == DEVBUTTON) winM->devMode = !winM->devMode;
