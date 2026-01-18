@@ -36,7 +36,7 @@ extern "C" {
 #define MAX_ENEMIES_COUNT 3
 #define ATTACK_ENEMY_RANGE 50
 #define FOLLOW_ENEMY_RANGE 300
-#define ANIM_ON_SEC 10
+#define ANIM_ON_SEC 15
 
 //Structure of an object to render
 struct Object
@@ -47,7 +47,7 @@ struct Object
 };
 
 enum Action {
-	idle = 8, move=6, kick =5, punch=3, kickcombo=15, lowpunchcombo=12, dashrightcombo=1, dashleftcombo=2, punched=4, dead=7
+	idle = 8, move=6, kick =5, punch=3, kickcombo=14, lowpunchcombo=12, dashrightcombo=1, dashleftcombo=2, punched=4, dead=7
 };
 
 enum PersonKind {
@@ -582,7 +582,7 @@ void KickCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, 
 		MoveFighterRight(fighter, camera, endPoint, startPoint, 4);
 	else
 		MoveFighterLeft(fighter, camera, endPoint, startPoint, 4);
-	fighter->stunCounter = fps * 1.5;
+	fighter->stunCounter = fps /ANIM_ON_SEC * kickcombo;
 }
 
 void LowPunchCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
@@ -593,7 +593,7 @@ void LowPunchCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoi
 	else
 		MoveFighterLeft(fighter, camera, endPoint, startPoint, 4);
 	MoveFighterUP(fighter, camera, endPoint, startPoint, 2);
-	fighter->stunCounter = fps * 1.5;
+	fighter->stunCounter = fps / ANIM_ON_SEC * lowpunchcombo;
 }
 
 void DashRightCombo(Person* fighter, Camera* camera, Pos* endPoint, Pos* startPoint, double fps)
@@ -646,7 +646,7 @@ void EnemyGetHit(char key, WinManager* winM, Person* fighter, Person* enemy, dou
 				winM->bonus = 1;
 			winM->points += punch * winM->bonus;
 			enemy->action = punched;
-			enemy->stunCounter = fps;
+			enemy->stunCounter = fps/ANIM_ON_SEC * punch;
 			break;
 
 		case KICK:
@@ -656,7 +656,7 @@ void EnemyGetHit(char key, WinManager* winM, Person* fighter, Person* enemy, dou
 				winM->bonus = 1;
 			winM->points += kick * winM->bonus;
 			enemy->action = punched;
-			enemy->stunCounter = fps*2;
+			enemy->stunCounter = fps / ANIM_ON_SEC * kick;
 			break;
 		default:
 			break;
@@ -678,7 +678,7 @@ void EnemyComboHit(Action action, WinManager* winM, Person* fighter, Person* ene
 				winM->bonus = 1;
 			winM->points += kickcombo * winM->bonus;
 			enemy->action = punched;
-			enemy->stunCounter = fps;
+			enemy->stunCounter = fps / ANIM_ON_SEC * kickcombo;
 			if (enemy->flipped)
 			{
 				MoveFighterRight(enemy, winM->camera, winM->endPoint, winM->startPoint, 10);
@@ -699,7 +699,7 @@ void EnemyComboHit(Action action, WinManager* winM, Person* fighter, Person* ene
 				winM->bonus = 1;
 			winM->points += lowpunchcombo * winM->bonus;
 			enemy->action = dead;
-			enemy->stunCounter = fps * 2;
+			enemy->stunCounter = fps / ANIM_ON_SEC * lowpunchcombo;
 			MoveFighterUP(enemy, winM->camera, winM->endPoint, winM->startPoint, 6);
 			break;
 		default:
@@ -839,9 +839,9 @@ void EnemyCombatBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 	else if (inCloseRange && ValidAction(enemy) && enemy->action != punch)
 	{
 		enemy->action = punch;
-		enemy->stunCounter = winM->fps*2;
+		enemy->stunCounter = winM->fps / ANIM_ON_SEC * punch;
 		fighter->action = punched;
-		fighter->stunCounter = winM->fps / 2;
+		fighter->stunCounter = winM->fps / ANIM_ON_SEC * punch;
 		winM->bonus = 1;
 	}
 }
@@ -862,7 +862,7 @@ void EnemyRinoBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 		if (FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE))
 		{
 			fighter->action = dead;
-			fighter->stunCounter = winM->fps;
+			fighter->stunCounter = winM->fps / ANIM_ON_SEC * dead;
 			winM->bonus = 1;
 		}
 		return;
