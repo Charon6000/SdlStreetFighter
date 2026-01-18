@@ -11,33 +11,37 @@ C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(289,2): warning C4996: 'sp
 C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(292,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
 C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(295,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
 C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(298,2): warning C4996: 'sprintf': This function or variable may be unsafe. Consider using sprintf_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details.
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(327,10): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(328,13): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(400,25): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(403,39): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(460,11): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(468,11): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(476,10): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(560,38): warning C4267: "argument": konwersja z "size_t" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(572,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(582,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(592,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(603,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(613,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(623,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(656,26): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(666,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(688,26): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(709,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(723,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(819,35): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(929,12): warning C4244: "argument": konwersja z "time_t" do "unsigned int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1044,44): warning C4244: "argument": konwersja z "double" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1047,41): warning C4244: "argument": konwersja z "double" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1052,29): warning C4244: "=": konwersja z "double" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1053,45): warning C4244: "=": konwersja z "double" do "int", możliwa utrata danych
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1057,40): warning C4305: "argument": obcięcie z "double" do "float"
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1058,44): warning C4305: "argument": obcięcie z "double" do "float"
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1059,44): warning C4305: "argument": obcięcie z "double" do "float"
-C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1060,43): warning C4305: "argument": obcięcie z "double" do "float"
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(307,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(333,10): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(334,13): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(406,25): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(409,39): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(466,11): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(474,11): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(482,10): warning C4244: "inicjowanie": konwersja z "int" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(566,38): warning C4267: "argument": konwersja z "size_t" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(578,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(588,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(598,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(609,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(619,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(629,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(662,26): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(672,29): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(694,26): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(715,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(729,30): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(829,35): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(854,34): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(856,37): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(868,35): warning C4244: "=": konwersja z "double" do "float", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(987,12): warning C4244: "argument": konwersja z "time_t" do "unsigned int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1102,44): warning C4244: "argument": konwersja z "double" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1105,41): warning C4244: "argument": konwersja z "double" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1110,29): warning C4244: "=": konwersja z "double" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1111,45): warning C4244: "=": konwersja z "double" do "int", możliwa utrata danych
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1115,40): warning C4305: "argument": obcięcie z "double" do "float"
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1116,44): warning C4305: "argument": obcięcie z "double" do "float"
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1117,44): warning C4305: "argument": obcięcie z "double" do "float"
+C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\main.cpp(1118,43): warning C4305: "argument": obcięcie z "double" do "float"
   szablon2vs19.vcxproj -> C:\Users\huber\Pulpit\Studia\Projekt2_PP\PP2\x64\Debug\szablon2vs19.exe

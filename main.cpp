@@ -300,7 +300,13 @@ void DrawInfo(WinManager* winM, int foreground, int background, double worldTime
 }
 
 void DrawFighter(Person* object, Camera* camera, WinManager* winM, int foreground) {
-	if (object->frameCounter > 0)
+	
+	if (object->type == enemyCombat && object->frameCounter <= 0 && object->action != idle)
+	{
+		object->action = idle;
+		object->frameCounter = winM->fps;
+	}
+	else if (object->frameCounter > 0)
 	{
 		object->frameCounter -= 1;
 	}
@@ -553,7 +559,7 @@ Person** InitEnemiesList(WinManager* winM, Pos* startPoint, Pos* endPoint, Perso
 	for (size_t i = 0; i < MAX_ENEMIES_COUNT; i++)
 	{
 		enemies[i] = (Person*)malloc(sizeof(Person));
-		if (i % 2)
+		if (i % 2==0)
 			type = enemyCombat;
 		else
 			type = enemyRino;
@@ -811,11 +817,15 @@ bool CheckCombosPattern(Combo** comboList, notedEvent** bufor, Person* fighter, 
 	return false;
 }
 
-void EnemyBehaviour(Person* fighter, Person* enemy, WinManager* winM)
+void EnemyCombatBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 {
-	if (FighterInEnemyRange(fighter, enemy, FOLLOW_ENEMY_RANGE) && !FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE) && ValidAction(enemy))
+	if (enemy->action == punched || enemy->action == dead)
+		return;
+	bool inFollowRange = FighterInEnemyRange(fighter, enemy, FOLLOW_ENEMY_RANGE);
+	bool inCloseRange = FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE);
+	if (inFollowRange && !inCloseRange && ValidAction(enemy))
 	{
-		enemy->action=move;
+		enemy->action = move;
 		enemy->frameCounter = winM->fps / 10;
 
 		if (fighter->x > enemy->x)
@@ -837,6 +847,54 @@ void EnemyBehaviour(Person* fighter, Person* enemy, WinManager* winM)
 		{
 			MoveFighterDown(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
 		}
+	}
+	else if (inCloseRange && ValidAction(enemy) && enemy->action != punch)
+	{
+		enemy->action = punch;
+		enemy->frameCounter = winM->fps*2;
+		fighter->action = punched;
+		fighter->frameCounter = winM->fps / 2;
+		winM->bonus = 1;
+	}
+}
+
+void EnemyRinoBehaviour(Person* fighter, Person* enemy, WinManager* winM)
+{
+	bool inFollowRange = FighterInEnemyRange(fighter, enemy, FOLLOW_ENEMY_RANGE);
+	bool inCloseRange = FighterInEnemyRange(fighter, enemy, ATTACK_ENEMY_RANGE);
+	if (inFollowRange && !inCloseRange && ValidAction(enemy))
+	{
+		enemy->action = move;
+		enemy->frameCounter = winM->fps / 10;
+
+		if (fighter->x > enemy->x)
+			enemy->flipped = false;
+		else
+			enemy->flipped = true;
+
+		if (fighter->y < enemy->y)
+		{
+			MoveFighterUP(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
+		}
+		else
+		{
+			MoveFighterDown(enemy, winM->camera, winM->endPoint, winM->startPoint, 1);
+		}
+	}
+}
+
+void EnemyBehaviour(Person* fighter, Person* enemy, WinManager* winM)
+{
+	switch (enemy->type)
+	{
+		case enemyCombat:
+			EnemyCombatBehaviour(fighter, enemy, winM);
+			break;
+		case enemyRino:
+			EnemyRinoBehaviour(fighter, enemy, winM);
+			break;
+		default:
+			break;
 	}
 }
 
